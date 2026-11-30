@@ -1,24 +1,34 @@
 # CI/CD
 
-YAAMon uses GitHub Actions for continuous integration, branch image builds, and releases. All build steps run inside Docker — no Go installation is required on the host.
+YAAMon uses GitHub Actions for continuous integration, branch image
+builds, and releases. All build steps run inside Docker — no Go
+installation is required on the host.
 
 ## Workflows
 
 ### `ci.yml` — Continuous Integration
 
-Triggers on pushes to `main` and on pull requests, but **only when build-relevant files change**. Pushes that touch only `docs/**`, `*.md`, `contrib/**`, `examples/**`, or other non-code files skip CI entirely — GitHub marks the workflow as passed so docs-only PRs still merge cleanly.
+Triggers on pushes to `main` and on pull requests, but **only when
+build-relevant files change**. Pushes that touch only `docs/**`,
+`*.md`, `contrib/**`, `examples/**`, or other non-code files skip CI
+entirely — GitHub marks the workflow as passed so docs-only PRs still
+merge cleanly.
 
-The path filter covers: `**/*.go`, `go.mod`, `go.sum`, `Dockerfile`, `Makefile`, `web/**`, `scripts/**`, `e2e/**`, `integration_tests/**`, `.github/workflows/**`.
+The path filter covers: `**/*.go`, `go.mod`, `go.sum`, `Dockerfile`,
+`Makefile`, `web/**`, `scripts/**`, `e2e/**`, `integration_tests/**`,
+`.github/workflows/**`.
 
 Stages (in order):
 
 1. **Pre-commit checks** — whitespace validation + `go mod tidy` verification
 2. **Unit tests** — `go test ./...` inside a Docker container
 3. **Docker image build** — multi-arch build (amd64 + arm64) verification
-4. **Integration tests** — start the SUT container, run Go integration tests against it
+4. **Integration tests** — start the SUT container, run Go integration
+   tests against it
 5. **PUID/PGID test** — verify the entrypoint uid/gid handling
 6. **GoReleaser snapshot** — build `.deb` packages without publishing
-7. **Deb integration tests** — install the `.deb` on Ubuntu 22.04 and run integration tests
+7. **Deb integration tests** — install the `.deb` on Ubuntu 22.04 and
+   run integration tests
 
 ### `branch.yml` — Branch Image Builds
 
@@ -33,11 +43,12 @@ Triggers on pushes to any branch **except `main`**.
 Branch names become image tags; slashes are converted to dashes:
 
 | Branch | Image tag |
-|---|---|
+| --- | --- |
 | `feature/passkeys` | `ghcr.io/jchonig/yaamon:feature-passkeys` |
 | `fix/auth-bug` | `ghcr.io/jchonig/yaamon:fix-auth-bug` |
 
-**Testing a branch image in production**: temporarily change the image tag in your `docker-compose.yml`:
+**Testing a branch image in production**: temporarily change the image
+tag in your `docker-compose.yml`:
 
 ```yaml
 image: ghcr.io/jchonig/yaamon:feature-passkeys
@@ -60,12 +71,32 @@ Triggers on `v*` tag pushes (e.g. `v1.2.3`).
    - `ghcr.io/jchonig/yaamon:<version>` (e.g. `v1.2.3`)
    - `ghcr.io/jchonig/yaamon:latest` (multi-arch manifest, skipped for pre-releases)
 
+## Dependency updates
+
+[Renovate](https://docs.renovatebot.com) (`renovate.json`) opens pull
+requests for:
+
+- Go modules in `go.mod`, with `go mod tidy` run on each update.
+- The Go toolchain: the `go` directive, the `golang` images in the
+  `Dockerfile` and `Makefile`, and `go-version` in the workflows,
+  grouped into one pull request.
+- `@playwright/test` in `e2e/package.json` and the matching
+  `PLAYWRIGHT_IMAGE` in the `Makefile`, grouped into one pull request
+  because the image's browsers must match the package version.
+- The `alpine` base images in `Dockerfile` and `Dockerfile.release`.
+- GitHub Actions versions.
+
+Docker images and Actions are pinned by digest. Each pull request runs
+`ci.yml`. Renovate skips the `test/` directory, so the Ubuntu 22.04
+image used by the deb integration tests is changed by hand.
+
 ## GoReleaser configuration
 
 Configured in `.goreleaser.yml`:
 
 - **builds**: cross-compile to `linux/amd64` and `linux/arm64`
-- **nfpms**: Debian package — maintainer, license, config file, systemd service, post-install/pre-remove scripts
+- **nfpms**: Debian package — maintainer, license, config file,
+  systemd service, post-install/pre-remove scripts
 - **archives**: tar.gz with README, LICENSE, example config, systemd unit
 - **dockers**: multi-arch manifest push to GHCR
 - **changelog**: auto-generated from commit messages (excludes docs/test/chore commits)
@@ -74,7 +105,7 @@ Configured in `.goreleaser.yml`:
 
 The author's production deployment:
 
-```
+```text
 Internet / Tailscale
         │
         ▼
@@ -85,4 +116,5 @@ Internet / Tailscale
   └── reverse proxy → yaamon:80 (bridge network, TLS disabled)
 ```
 
-YAAMon is on the Docker bridge network and not directly reachable from outside. All auth headers are injected by Caddy/oauth2-proxy.
+YAAMon is on the Docker bridge network and not directly reachable from
+outside. All auth headers are injected by Caddy/oauth2-proxy.
