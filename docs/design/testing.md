@@ -101,7 +101,8 @@ another package's tests, and write `coverage.out` and `coverage.html`.
 
 `make coverage-all` also builds a coverage-instrumented image
 (`yaamon:cover`, Docker build arg `GO_COVER=1`) and runs the
-integration suite against it with `GOCOVERDIR` mounted, then merges
+integration suite against it with `GOCOVERDIR` mounted and a fresh
+database (not `test/data`, so the result matches CI), then merges
 the unit and integration data with `scripts/coverage-report.sh`. It
 fails when the total is below `COVERAGE_MIN` in the Makefile; CI runs
 it in the `integration` job and uploads the report as an artifact.

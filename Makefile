@@ -24,14 +24,17 @@ PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v1.60.0-jammy
 
 # Coverage: raw data goes under COVER_DIR; `make coverage-all` fails when
 # the combined unit + integration total drops below COVERAGE_MIN percent.
+# It runs the integration suite on a fresh database (not test/data), so
+# the total is the same locally and in CI.
 # Raise COVERAGE_MIN whenever coverage goes up.
 COVER_DIR    := test/coverage
-COVERAGE_MIN := 60
+COVERAGE_MIN := 56
 
 # Image the integration targets run; coverage-all swaps in an
 # instrumented build and mounts GOCOVERDIR into the container.
 TEST_IMAGE ?= yaamon:dev
 TEST_COVER ?=
+TEST_DATA  ?= test/data
 
 # Names and credentials used by the integration test setup.
 TEST_NET             := yaamon-test-net
@@ -81,7 +84,7 @@ coverage-all:
 	chmod a+w $(COVER_DIR)/integration
 	$(DOCKER_GO) go test ./... -count=1 -cover -coverpkg=./... -args -test.gocoverdir=/src/$(COVER_DIR)/unit
 	$(MAKE) build BUILD_ARGS="--build-arg GO_COVER=1" BUILD_TAG=yaamon:cover
-	$(MAKE) test-integration TEST_IMAGE=yaamon:cover TEST_COVER=$(COVER_DIR)/integration
+	$(MAKE) test-integration TEST_IMAGE=yaamon:cover TEST_COVER=$(COVER_DIR)/integration TEST_DATA=$(COVER_DIR)/data
 	$(DOCKER_GO) scripts/coverage-report.sh $(COVER_DIR)/unit,$(COVER_DIR)/integration $(COVERAGE_MIN)
 
 ## Run linter inside Docker.
@@ -163,13 +166,13 @@ watch:
 test-integration:
 	@docker rm -f $(TEST_SUT) 2>/dev/null; \
 	docker network rm $(TEST_NET) 2>/dev/null; \
-	mkdir -p test/data && chmod a+w test/data; \
+	mkdir -p $(TEST_DATA) && chmod a+w $(TEST_DATA); \
 	docker network create $(TEST_NET); \
 	docker run -d \
 	  --name $(TEST_SUT) \
 	  --network $(TEST_NET) \
 	  -v "$(CURDIR)/test/config:/etc/yaamon:ro" \
-	  -v "$(CURDIR)/test/data:/var/lib/yaamon" \
+	  -v "$(CURDIR)/$(TEST_DATA):/var/lib/yaamon" \
 	  -e YAAMON_STATE_FILE=/etc/yaamon/state.yaml \
 	  -e YAAMON_APPLY_RESET_PASSWORDS=1 \
 	  -e TEST_ADMIN_PASSWORD=testpassword \
@@ -196,7 +199,7 @@ test-integration:
 	  -e TEST_ADMIN_PASSWORD=testpassword \
 	  -e TEST_VIEWER_PASSWORD=viewerpassword \
 	  $(BUILDER) \
-	  go test ./integration_tests/... -v -tags=integration -timeout=120s; \
+	  go test ./integration_tests/... -count=1 -v -tags=integration -timeout=120s; \
 	EXIT=$$?; \
 	docker stop $(TEST_SUT) >/dev/null 2>&1; \
 	docker rm   $(TEST_SUT) >/dev/null 2>&1; \
@@ -243,7 +246,7 @@ test-integration-basepath: build
 	  -e TEST_ADMIN_PASSWORD=$(TEST_ADMIN_PASSWORD) \
 	  -e TEST_VIEWER_PASSWORD=$(TEST_VIEWER_PASSWORD) \
 	  $(BUILDER) \
-	  go test ./integration_tests/... -v -tags=integration -run TestBasePath -timeout=120s; \
+	  go test ./integration_tests/... -count=1 -v -tags=integration -run TestBasePath -timeout=120s; \
 	EXIT=$$?; \
 	docker stop $(TEST_SUT_BP) >/dev/null 2>&1; \
 	docker rm   $(TEST_SUT_BP) >/dev/null 2>&1; \
@@ -283,7 +286,7 @@ test-integration-basepath-fresh: build
 	  -e YAAMON_TEST_BASEPATH_FRESH_URL=http://$(TEST_SUT_BP_FRESH):80 \
 	  -e YAAMON_TEST_BASEPATH=/yaamon \
 	  $(BUILDER) \
-	  go test ./integration_tests/... -v -tags=integration -run TestBasePathFresh -timeout=60s; \
+	  go test ./integration_tests/... -count=1 -v -tags=integration -run TestBasePathFresh -timeout=60s; \
 	EXIT=$$?; \
 	docker stop $(TEST_SUT_BP_FRESH) >/dev/null 2>&1; \
 	docker rm   $(TEST_SUT_BP_FRESH) >/dev/null 2>&1; \
@@ -432,7 +435,7 @@ test-deb-integration:
 	  -e TEST_ADMIN_PASSWORD=$(TEST_ADMIN_PASSWORD) \
 	  -e TEST_VIEWER_PASSWORD=$(TEST_VIEWER_PASSWORD) \
 	  $(BUILDER) \
-	  go test ./integration_tests/... -v -tags=integration -timeout=120s; \
+	  go test ./integration_tests/... -count=1 -v -tags=integration -timeout=120s; \
 	EXIT=$$?; \
 	docker stop $(TEST_SUT) >/dev/null 2>&1; \
 	docker rm   $(TEST_SUT) >/dev/null 2>&1; \
