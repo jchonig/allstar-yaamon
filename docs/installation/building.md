@@ -1,6 +1,7 @@
 # Building from Source
 
-Builds run inside Docker — Go does not need to be installed on the host. Only Docker and Make are required.
+Builds run inside Docker — Go does not need to be installed on the host. Only
+Docker and Make are required.
 
 ```bash
 git clone https://github.com/jchonig/allstar-yaamon.git
@@ -10,7 +11,7 @@ cd allstar-yaamon
 ## Common make targets
 
 | Target | Description |
-|--------|-------------|
+| -------- | ------------- |
 | `make build` | Build Docker image for the current platform |
 | `make build-multi` | Multi-arch build (amd64 + arm64, requires Docker buildx) |
 | `make run` | Start the dev container via docker-compose |
@@ -36,11 +37,13 @@ make compile      # rebuild binary and hot-swap into the container (fast)
 make test-unit    # run unit tests
 ```
 
-The pre-commit hook (`make install-hooks`) runs whitespace checks and `go mod tidy` verification before each commit.
+The pre-commit hook (`make install-hooks`) runs whitespace checks and
+`go mod tidy` verification before each commit.
 
 ## Release builds
 
-Releases use [GoReleaser](https://goreleaser.com/) configured in `.goreleaser.yml`:
+Releases use [GoReleaser](https://goreleaser.com/) configured in
+`.goreleaser.yml`:
 
 - Linux binaries for amd64 + arm64
 - `.deb` packages (with systemd unit, post-install script)

@@ -1,6 +1,7 @@
 # Behind Caddy
 
-Caddy is the recommended reverse proxy for YAAMon when you need automatic TLS, Tailscale authentication, or OAuth2/OIDC integration.
+Caddy is the recommended reverse proxy for YAAMon when you need automatic TLS,
+Tailscale authentication, or OAuth2/OIDC integration.
 
 ## Basic reverse proxy with automatic TLS
 
@@ -10,7 +11,8 @@ yaamon.example.com {
 }
 ```
 
-Caddy obtains a Let's Encrypt certificate automatically. YAAMon runs with TLS disabled on port 80 (Docker bridge, not reachable directly):
+Caddy obtains a Let's Encrypt certificate automatically. YAAMon runs with TLS
+disabled on port 80 (Docker bridge, not reachable directly):
 
 ```yaml
 # config.yaml
@@ -23,7 +25,8 @@ server:
 
 ## With Tailscale authentication
 
-Use [caddy-tailscale](https://github.com/tailscale/caddy-tailscale) to authenticate users on your Tailscale network automatically:
+Use [caddy-tailscale](https://github.com/tailscale/caddy-tailscale) to
+authenticate users on your Tailscale network automatically:
 
 ```caddyfile
 https://yaamon.example.ts.net {
@@ -39,7 +42,8 @@ https://yaamon.example.ts.net {
 }
 ```
 
-> Use `tailscale_user` (not `tailscale_login`) — it is the fully-qualified identity (e.g. `jchonig@github`) which avoids ambiguity across tailnets.
+> Use `tailscale_user` (not `tailscale_login`) — it is the fully-qualified
+> identity (e.g. `jchonig@github`) which avoids ambiguity across tailnets.
 
 Enable Tailscale auth in YAAMon:
 
@@ -57,7 +61,7 @@ See [Tailscale Authentication](../tailscale.md) for the full setup guide.
 
 Use an `oauth2-proxy` sidecar for full OIDC authentication:
 
-```
+```text
 Internet
     │
     ▼
@@ -73,7 +77,12 @@ Caddy configuration (forward-auth pattern):
 yaamon.example.com {
     forward_auth oauth2-proxy:4180 {
         uri /oauth2/auth
-        copy_headers X-Auth-Request-User X-Auth-Request-Preferred-Username X-Auth-Request-Groups X-Auth-Request-Email
+        copy_headers {
+            X-Auth-Request-User
+            X-Auth-Request-Preferred-Username
+            X-Auth-Request-Groups
+            X-Auth-Request-Email
+        }
     }
     reverse_proxy yaamon:80
 }

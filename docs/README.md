@@ -55,4 +55,3 @@
 - [CI/CD](design/cicd.md)
 - [Database](design/database.md)
 - [Testing](design/testing.md)
-

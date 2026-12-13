@@ -37,7 +37,8 @@ Triggers on pushes to any branch **except `main`**.
 1. Builds multi-arch Docker images (amd64 + arm64)
 2. Pushes to GHCR with the branch name as the tag:
    - `ghcr.io/jchonig/yaamon:<branch-name>`
-   - `ghcr.io/jchonig/yaamon:<branch-name>-<sha7>` (pinned SHA for reproducibility)
+   - `ghcr.io/jchonig/yaamon:<branch-name>-<sha7>` (pinned SHA for
+     reproducibility)
 3. No GitHub Release or `latest` tag update
 
 Branch names become image tags; slashes are converted to dashes:
@@ -69,7 +70,8 @@ Triggers on `v*` tag pushes (e.g. `v1.2.3`).
 3. Publishes to GitHub Releases (with `RELEASE_NOTES.md` as release notes)
 4. Pushes Docker images to GHCR:
    - `ghcr.io/jchonig/yaamon:<version>` (e.g. `v1.2.3`)
-   - `ghcr.io/jchonig/yaamon:latest` (multi-arch manifest, skipped for pre-releases)
+   - `ghcr.io/jchonig/yaamon:latest` (multi-arch manifest, skipped for
+     pre-releases)
 
 ## Dependency updates
 
@@ -99,7 +101,8 @@ Configured in `.goreleaser.yml`:
   systemd service, post-install/pre-remove scripts
 - **archives**: tar.gz with README, LICENSE, example config, systemd unit
 - **dockers**: multi-arch manifest push to GHCR
-- **changelog**: auto-generated from commit messages (excludes docs/test/chore commits)
+- **changelog**: auto-generated from commit messages (excludes docs/test/chore
+  commits)
 
 ## Deployment topology (reference)
 

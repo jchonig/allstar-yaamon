@@ -1,13 +1,20 @@
 # YAAMon — Yet Another AllStar MONitor
 
-YAAMon is a modern, responsive web application for managing and monitoring [AllStarLink](https://allstarlink.org) amateur radio nodes. It replaces the PHP/Apache-based [AllScan](https://github.com/davidgsd/AllScan) and [Allmon3](https://github.com/AllStarLink/Allmon3) with a single self-contained binary that needs no web server, no PHP runtime, and no external database engine. The interface works on desktops, tablets, and phones.
+YAAMon is a modern, responsive web application for managing and monitoring
+[AllStarLink](https://allstarlink.org) amateur radio nodes. It replaces the
+PHP/Apache-based [AllScan](https://github.com/davidgsd/AllScan) and
+[Allmon3](https://github.com/AllStarLink/Allmon3) with a single self-contained
+binary that needs no web server, no PHP runtime, and no external database
+engine. The interface works on desktops, tablets, and phones.
 
+<!-- markdownlint-disable MD033 -->
 <table>
 <tr>
 <td><img src="docs/images/dashboard.png" alt="YAAMon dashboard (desktop)"></td>
 <td><img src="docs/images/dashboard-phone.png" alt="YAAMon dashboard (phone)" width="300"></td>
 </tr>
 </table>
+<!-- markdownlint-enable MD033 -->
 
 **Key differences from AllScan and Allmon3:**
 
@@ -15,7 +22,9 @@ YAAMon is a modern, responsive web application for managing and monitoring [AllS
 - Built-in TLS with automatic Let's Encrypt certificates and HTTP/3 (QUIC)
 - Docker and docker-compose ready
 - Multi-user with role-based access (superuser / admin / readwrite / readonly)
-- Adaptive AllStarLink stats fetching — deduplicates across all open dashboards, switches between bulk and individual endpoints automatically to stay within API rate limits
+- Adaptive AllStarLink stats fetching — deduplicates across all open dashboards,
+  switches between bulk and individual endpoints automatically to stay within
+  API rate limits
 - Live dashboard with SSE-pushed updates (no page refresh needed)
 - Passkey / WebAuthn (FIDO2) authentication support
 - Encrypted backup and restore
@@ -30,7 +39,7 @@ YAAMon is a modern, responsive web application for managing and monitoring [AllS
 ## Installation
 
 | Method | Best for |
-|--------|----------|
+| -------- | ---------- |
 | [Debian / Ubuntu package](https://yaamon.n2vlv.net/installation/deb/) | ASL3 nodes (Raspberry Pi, x86 server) — recommended |
 | [Pre-built binary](https://yaamon.n2vlv.net/installation/binary/) | Non-Debian Linux, manual systemd setup |
 | [Docker](https://yaamon.n2vlv.net/installation/docker/) | Quick start, isolated environment |
@@ -45,16 +54,19 @@ curl -fsSL https://yaamon.n2vlv.net/debian/gpg.key \
       --keyring gnupg-ring:/usr/share/keyrings/yaamon-archive-keyring.gpg \
       --import
 sudo chmod 644 /usr/share/keyrings/yaamon-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/yaamon-archive-keyring.gpg] https://yaamon.n2vlv.net/debian stable main" \
+echo "deb [signed-by=/usr/share/keyrings/yaamon-archive-keyring.gpg]" \
+  "https://yaamon.n2vlv.net/debian stable main" \
   | sudo tee /etc/apt/sources.list.d/yaamon.list
 sudo apt update && sudo apt install yaamon
 ```
 
 Upgrades: `sudo apt update && sudo apt upgrade yaamon`
 
-See [full installation docs](https://yaamon.n2vlv.net/installation/deb/) for manual `.deb` download and other options.
+See [full installation docs](https://yaamon.n2vlv.net/installation/deb/) for
+manual `.deb` download and other options.
 
-Access at `http://<your-node-ip>:8080/`. Default port is **8080** to coexist with ASL3's Apache on port 80.
+Access at `http://<your-node-ip>:8080/`. Default port is **8080** to coexist
+with ASL3's Apache on port 80.
 
 ### Quick start — Docker
 
@@ -72,28 +84,38 @@ docker run -d --name yaamon --restart unless-stopped \
 
 Full documentation is at **[yaamon.n2vlv.net](https://yaamon.n2vlv.net)**.
 
-- [Installation](https://yaamon.n2vlv.net/installation/) — all installation methods, migration from AllScan/Allmon3
-- [Configuration](https://yaamon.n2vlv.net/configuration/) — config file reference, TLS, AMI, authentication
-- [User Guide](https://yaamon.n2vlv.net/user-guide/) — dashboard, favorites, profile, passkeys
+- [Installation](https://yaamon.n2vlv.net/installation/) — all installation
+  methods, migration from AllScan/Allmon3
+- [Configuration](https://yaamon.n2vlv.net/configuration/) — config file
+  reference, TLS, AMI, authentication
+- [User Guide](https://yaamon.n2vlv.net/user-guide/) — dashboard, favorites,
+  profile, passkeys
 - [Security](https://yaamon.n2vlv.net/security/) — web security, AMI security
-- [Troubleshooting](https://yaamon.n2vlv.net/troubleshooting/) — debug logging, common issues
-- [CLI Reference](https://yaamon.n2vlv.net/reference/cli/) — all `yaamon` subcommands and flags
-- [Design](https://yaamon.n2vlv.net/design/) — architecture, database schema, API, CI/CD
+- [Troubleshooting](https://yaamon.n2vlv.net/troubleshooting/) — debug logging,
+  common issues
+- [CLI Reference](https://yaamon.n2vlv.net/reference/cli/) — all `yaamon`
+  subcommands and flags
+- [Design](https://yaamon.n2vlv.net/design/) — architecture, database schema,
+  API, CI/CD
 
 ---
 
 ## Migrating from AllScan or Allmon3
 
-See [Migration](https://yaamon.n2vlv.net/installation/migration/) — built-in import support, no conversion scripts needed.
+See [Migration](https://yaamon.n2vlv.net/installation/migration/) — built-in
+import support, no conversion scripts needed.
 
 ---
 
 ## Bugs & Discussion
 
-- **Bug reports**: [GitHub Issues](https://github.com/jchonig/allstar-yaamon/issues)
-- **Discussion & questions**: [GitHub Discussions](https://github.com/jchonig/allstar-yaamon/discussions)
+- **Bug reports**: [GitHub
+  Issues](https://github.com/jchonig/allstar-yaamon/issues)
+- **Discussion & questions**: [GitHub
+  Discussions](https://github.com/jchonig/allstar-yaamon/discussions)
 
-Please include your YAAMon version (`yaamon --version`), OS, and relevant log output when filing a bug.
+Please include your YAAMon version (`yaamon --version`), OS, and relevant log
+output when filing a bug.
 
 ---
 

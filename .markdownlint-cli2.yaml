@@ -1,0 +1,5 @@
+# markdownlint-cli2 configuration: default rules, except that table rows
+# may exceed the line length (a Markdown table row cannot be wrapped).
+config:
+  MD013:
+    tables: false

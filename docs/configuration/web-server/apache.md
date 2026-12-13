@@ -4,7 +4,7 @@ The `.deb` package installs two ready-to-use Apache reverse-proxy configs into
 `/etc/apache2/conf-available/`. Enable whichever fits your deployment:
 
 | Config | Use case | Enabled with |
-|--------|----------|--------------|
+| --- | --- | --- |
 | `yaamon-subfolder` | ASL3 coexistence — YAAMon at `/yaamon/` on the existing site | `a2enconf yaamon-subfolder` |
 | `yaamon-subdomain` | Dedicated subdomain — `yaamon.example.com` | `a2enconf yaamon-subdomain` |
 
@@ -68,7 +68,10 @@ ProxyPassReverse /yaamon/ http://127.0.0.1:8080/yaamon/
 
 `flushpackets=on` is required for live dashboard updates (SSE).
 
-The config also uses `mod_substitute` to inject a YAAMon card into the ASL3 web dashboard automatically — no changes to ASL3's `index.html` are needed. The `.deb` installs the required JavaScript to `/var/www/html/js/yaamon-asl3-card.js`.
+The config also uses `mod_substitute` to inject a YAAMon card into the ASL3 web
+dashboard automatically — no changes to ASL3's `index.html` are needed. The
+`.deb` installs the required JavaScript to
+`/var/www/html/js/yaamon-asl3-card.js`.
 
 ---
 
@@ -132,4 +135,5 @@ The installed template (`/etc/apache2/conf-available/yaamon-subdomain.conf`):
 
 ## Simple: YAAMon on port 8080 (no Apache needed)
 
-Access YAAMon directly at `http://<node-ip>:8080/` — no Apache configuration required.
+Access YAAMon directly at `http://<node-ip>:8080/` — no Apache configuration
+required.

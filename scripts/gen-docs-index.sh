@@ -27,6 +27,10 @@ title() {
         dir="$DOCS/$section"
         [ -d "$dir" ] || continue
 
+        # Blank line between sections, but not after the last one
+        [ -n "$first_done" ] && printf '\n'
+        first_done=1
+
         # Section heading — link to README if present, else to the section dir
         if [ -f "$dir/README.md" ]; then
             printf '## [%s](%s/README.md)\n' "$(title "$dir/README.md")" "$section"
@@ -56,7 +60,5 @@ title() {
                 printf '  - [%s](%s/%s/%s)\n' "$(title "$f")" "$section" "$subname" "$base"
             done
         done
-
-        printf '\n'
     done
 } > "$OUT"

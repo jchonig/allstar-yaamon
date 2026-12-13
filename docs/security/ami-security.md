@@ -1,6 +1,7 @@
 # AMI Security
 
-The Asterisk Manager Interface (AMI) transmits credentials and commands in **plain text**. Never expose AMI port 5038 directly to the internet.
+The Asterisk Manager Interface (AMI) transmits credentials and commands in **plain
+text**. Never expose AMI port 5038 directly to the internet.
 
 ## Local node (same machine)
 
@@ -16,7 +17,8 @@ This prevents any external access to the AMI port without a firewall rule.
 
 ## Nodes on the same LAN
 
-Plain AMI over a trusted LAN is acceptable for many home setups. Restrict the `permit` line to the YAAMon host's IP:
+Plain AMI over a trusted LAN is acceptable for many home setups. Restrict the
+`permit` line to the YAAMon host's IP:
 
 ```ini
 [yaamon]
@@ -31,11 +33,15 @@ deny = 0.0.0.0/0.0.0.0
 
 ## Internet-connected remote nodes
 
-**Never expose port 5038 to the internet.** For nodes on different networks, secure the AMI connection with a tunnel.
+**Never expose port 5038 to the internet.** For nodes on different networks,
+secure the AMI connection with a tunnel.
 
 ### Option A — VPN (recommended)
 
-Put the YAAMon host and the remote node on the same VPN (WireGuard or OpenVPN). Use the remote node's VPN IP address as the AMI host in YAAMon. No inbound firewall holes are needed on the remote node's public interface, and all traffic is encrypted.
+Put the YAAMon host and the remote node on the same VPN (WireGuard or OpenVPN).
+Use the remote node's VPN IP address as the AMI host in YAAMon. No inbound
+firewall holes are needed on the remote node's public interface, and all traffic
+is encrypted.
 
 ### Option B — SSH tunnel
 
@@ -45,7 +51,8 @@ On the YAAMon host, open a persistent tunnel to the remote node:
 ssh -N -L 5038:localhost:5038 youruser@remote-node-ip
 ```
 
-Set the AMI host to `127.0.0.1` and port `5038` in YAAMon. The tunnel forwards the local port to the remote Asterisk over an encrypted SSH connection.
+Set the AMI host to `127.0.0.1` and port `5038` in YAAMon. The tunnel forwards
+the local port to the remote Asterisk over an encrypted SSH connection.
 
 For a persistent tunnel, use `autossh`:
 

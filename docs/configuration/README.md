@@ -1,6 +1,7 @@
 # Configuration
 
-YAAMon is configured via a single YAML file, typically `/etc/yaamon/config.yaml`.
+YAAMon is configured via a single YAML file, typically
+`/etc/yaamon/config.yaml`.
 
 ## File format
 
@@ -30,14 +31,17 @@ ui:
   footer_attribution_url: https://n2vlv.net
 ```
 
-A fully commented example is included as [`examples/config.yaml.example`](../../examples/config.yaml.example) in the repository and every release tarball.
+A fully commented example is included as
+[`examples/config.yaml.example`](../../examples/config.yaml.example) in the
+repository and every release tarball.
 
 ## Environment variable overrides
 
-Any config value can be overridden with an environment variable using the pattern `YAAMON_<SECTION>_<KEY>` (uppercase, underscores):
+Any config value can be overridden with an environment variable using the
+pattern `YAAMON_<SECTION>_<KEY>` (uppercase, underscores):
 
 | Config key | Environment variable |
-|---|---|
+| --- | --- |
 | `db.path` | `YAAMON_DB_PATH` |
 | `log.level` | `YAAMON_LOG_LEVEL` |
 | `server.http_port` | `YAAMON_SERVER_HTTP_PORT` |
@@ -49,7 +53,7 @@ Environment variables take precedence over the config file.
 ## Full reference
 
 | Section | Key | Default | Description |
-|---------|-----|---------|-------------|
+| --------- | ----- | --------- | ------------- |
 | `server` | `http_port` | `8080` | HTTP listen port |
 | `server` | `https_port` | `443` | HTTPS listen port |
 | `server` | `redirect_http` | `true` | 301 redirect HTTP → HTTPS when TLS is enabled |
@@ -82,4 +86,7 @@ Environment variables take precedence over the config file.
 
 ## mDNS
 
-YAAMon optionally announces itself via mDNS (Bonjour/Avahi) so it is discoverable on the local network as `yaamon.local`. This is enabled automatically when the binary is built with mDNS support and the host supports it. No configuration is required.
+YAAMon optionally announces itself via mDNS (Bonjour/Avahi) so it is
+discoverable on the local network as `yaamon.local`. This is enabled
+automatically when the binary is built with mDNS support and the host supports
+it. No configuration is required.

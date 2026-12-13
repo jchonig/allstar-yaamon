@@ -1,11 +1,13 @@
 # REST API
 
-YAAMon's HTTP API is consumed by its own frontend. All endpoints return JSON unless noted. State-changing requests require a valid CSRF token in the `X-CSRF-Token` header.
+YAAMon's HTTP API is consumed by its own frontend. All endpoints return JSON
+unless noted. State-changing requests require a valid CSRF token in the
+`X-CSRF-Token` header.
 
 ## Public (no authentication required)
 
 | Method | Path | Description |
-|--------|------|-------------|
+| -------- | ------ | ------------- |
 | GET | `/health` | Health check — returns 200 OK |
 | GET | `/setup` | Setup page (redirected to on first run) |
 | POST | `/setup` | Create initial superuser account |
@@ -18,7 +20,7 @@ YAAMon's HTTP API is consumed by its own frontend. All endpoints return JSON unl
 ## Readonly (readwrite, admin, superuser)
 
 | Method | Path | Description |
-|--------|------|-------------|
+| -------- | ------ | ------------- |
 | GET | `/` | Dashboard (redirects to first node or overview) |
 | GET | `/dashboard` | Dashboard page |
 | GET | `/dashboard/overview` | Overview page |
@@ -50,7 +52,7 @@ YAAMon's HTTP API is consumed by its own frontend. All endpoints return JSON unl
 ## Readwrite
 
 | Method | Path | Description |
-|--------|------|-------------|
+| -------- | ------ | ------------- |
 | GET | `/settings/favorites` | Favorites management page |
 | GET | `/settings/favorites/{nodeID}` | Favorites page for a specific node |
 | POST | `/api/nodes/{id}/connect` | Connect to a node |
@@ -67,7 +69,7 @@ YAAMon's HTTP API is consumed by its own frontend. All endpoints return JSON unl
 ## Admin
 
 | Method | Path | Description |
-|--------|------|-------------|
+| -------- | ------ | ------------- |
 | GET | `/admin/nodes` | Nodes admin page |
 | POST | `/api/nodes` | Create a node |
 | PUT | `/api/nodes/{id}` | Update a node |
@@ -91,18 +93,23 @@ YAAMon's HTTP API is consumed by its own frontend. All endpoints return JSON unl
 
 ## Superuser
 
-| Method | Path | Description |
-|--------|------|-------------|
-| *(same as admin — no superuser-only API endpoints; role difference is enforced at data level)* | | |
+Same as admin: there are no superuser-only API endpoints. The role
+difference is enforced at the data level.
 
 ## Static assets
 
 | Path | Description |
-|------|-------------|
+| ------ | ------------- |
 | `/static/*` | Embedded static files (CSS, JS, fonts) |
 | `/favicon.ico` | Favicon (custom or default) |
 | `/favicon.png` | 256×256 PNG favicon |
 
 ## Notes
 
-**Active links enrichment** (`GET /api/nodes/{id}/stats`): The `connected_links` count in the stats response is overridden by live AMI data for home nodes. `enrichFromAMI` (`internal/server/stats.go`) replaces the AllStarLink cloud-reported count with `len(linksCache[nodeID])` whenever the AMI connection is active. This ensures the dashboard badge reflects real-time link state rather than the polled cloud value, which can lag by minutes. The `linksCache` is only populated while AMI is connected, so `hasData=true` implies a live AMI session.
+**Active links enrichment** (`GET /api/nodes/{id}/stats`): The `connected_links`
+count in the stats response is overridden by live AMI data for home nodes.
+`enrichFromAMI` (`internal/server/stats.go`) replaces the AllStarLink
+cloud-reported count with `len(linksCache[nodeID])` whenever the AMI connection
+is active. This ensures the dashboard badge reflects real-time link state rather
+than the polled cloud value, which can lag by minutes. The `linksCache` is only
+populated while AMI is connected, so `hasData=true` implies a live AMI session.

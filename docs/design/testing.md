@@ -14,12 +14,14 @@ Run inside a Docker container (Go not required on the host). Cover:
 
 - Database operations (`internal/db/`)
 - Authentication logic (`internal/auth/`)
-- HTTP handlers (`internal/server/`) — using `httptest.NewRecorder` and a real in-memory SQLite DB
+- HTTP handlers (`internal/server/`) — using `httptest.NewRecorder` and a real
+  in-memory SQLite DB
 - Configuration loading (`internal/config/`)
 - Backup/restore (`internal/backup/`)
 - State management (`internal/state/`)
 
-Handler tests use real database instances (via `t.TempDir()`) rather than mocks, so SQL, migrations, and business logic are all exercised together.
+Handler tests use real database instances (via `t.TempDir()`) rather than mocks,
+so SQL, migrations, and business logic are all exercised together.
 
 ```bash
 go test ./internal/db/...      # database tests
@@ -35,7 +37,8 @@ make coverage                  # HTML coverage report
 make test-integration
 ```
 
-Starts a real YAAMon Docker container (SUT), then runs Go tests in `integration/` against it over HTTP. Tests exercise:
+Starts a real YAAMon Docker container (SUT), then runs Go tests in
+`integration/` against it over HTTP. Tests exercise:
 
 - First-run setup flow
 - Login / logout
@@ -46,7 +49,7 @@ Starts a real YAAMon Docker container (SUT), then runs Go tests in `integration/
 
 ```bash
 make test-puid   # verify uid/gid entrypoint handling in isolation
-make test-deb    # build snapshot .deb, install on Ubuntu 22.04, run integration tests
+make test-deb    # build .deb, install on Ubuntu 22.04, run integration tests
 ```
 
 ## End-to-end tests (Playwright)
@@ -55,7 +58,8 @@ make test-deb    # build snapshot .deb, install on Ubuntu 22.04, run integration
 make e2e
 ```
 
-Full browser-based tests using [Playwright](https://playwright.dev/) in the `e2e/` directory. Cover:
+Full browser-based tests using [Playwright](https://playwright.dev/) in the
+`e2e/` directory. Cover:
 
 - Login and navigation
 - Dashboard live updates
@@ -75,6 +79,7 @@ make check
 ```
 
 Runs:
+
 1. Whitespace check — trailing whitespace in staged files
 2. `go mod tidy` verification — ensures `go.mod` and `go.sum` are up to date
 
