@@ -1,6 +1,10 @@
 # AllStarLink Node Database (astdb)
 
-YAAMon automatically downloads the AllStarLink node database from `allmondb.allstarlink.org` and uses it to populate callsign, description, and location fields for nodes and favorites that are not manually configured. The database is refreshed hourly using a conditional HTTP request (If-Modified-Since), so bandwidth use is minimal.
+YAAMon automatically downloads the AllStarLink node database from
+`allmondb.allstarlink.org` and uses it to populate callsign, description, and
+location fields for nodes and favorites that are not manually configured. The
+database is refreshed hourly using a conditional HTTP request
+(If-Modified-Since), so bandwidth use is minimal.
 
 ## File location
 
@@ -11,7 +15,9 @@ To share Asterisk's copy instead (and disable auto-update so Asterisk owns the
 file), point `astdb.path` at `/var/lib/asterisk/astdb.txt` and set
 `astdb.update: false`.
 
-The file is written atomically (temp file → rename) so readers never see a partial update. On startup the cache is pre-loaded from the last-known stats so the UI shows values immediately while fresh data fetches in the background.
+The file is written atomically (temp file → rename) so readers never see a
+partial update. On startup the cache is pre-loaded from the last-known stats so
+the UI shows values immediately while fresh data fetches in the background.
 
 ## Configuration
 
@@ -27,7 +33,7 @@ astdb:
 
 Environment-variable equivalents:
 
-```
+```sh
 YAAMON_ASTDB_PATH=/var/lib/yaamon/astdb.txt
 YAAMON_ASTDB_UPDATE=false
 ```

@@ -1,9 +1,10 @@
 # Pre-built Binary (Tarball)
 
-Download the tarball for your platform from the [Releases page](https://github.com/jchonig/allstar-yaamon/releases/latest):
+Download the tarball for your platform from the [Releases
+page](https://github.com/jchonig/allstar-yaamon/releases/latest):
 
 | Platform | File |
-|----------|------|
+| --- | --- |
 | Raspberry Pi / ARM64 | `yaamon_*_linux_arm64.tar.gz` |
 | x86-64 | `yaamon_*_linux_amd64.tar.gz` |
 
@@ -40,4 +41,6 @@ sudo journalctl -u yaamon -f
 
 ## Configuration
 
-Create `/etc/yaamon/config.yaml` (see [Configuration](../configuration/README.md)). The tarball includes `examples/config.yaml.example` as a starting point.
+Create `/etc/yaamon/config.yaml` (see
+[Configuration](../configuration/README.md)). The tarball includes
+`examples/config.yaml.example` as a starting point.

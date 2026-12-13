@@ -1,13 +1,17 @@
 # Node Commands (Functions Menu)
 
-The **Functions** button in the dashboard toolbar opens a dropdown of node commands. Commands are sent to Asterisk via the AMI `Command` action.
+The **Functions** button in the dashboard toolbar opens a dropdown of node
+commands. Commands are sent to Asterisk via the AMI `Command` action.
 
 ## Default commands
 
-When no `commands:` section is present in `config.yaml`, the following commands are available to `readwrite` users and above. Commands that produce output open a modal; commands that produce no output (announcements, control) show a "Command sent" toast.
+When no `commands:` section is present in `config.yaml`, the following commands
+are available to `readwrite` users and above. Commands that produce output open
+a modal; commands that produce no output (announcements, control) show a
+"Command sent" toast.
 
 | Group | Name | AMI command |
-|-------|------|-------------|
+| ------- | ------ | ------------- |
 | Announce | Say Time of Day | `rpt cmd {node} status 12 xxx` |
 | Announce | Force ID | `rpt cmd {node} status 11 xxx` |
 | Link | Reconnect | `rpt cmd {node} ilink 16` |
@@ -18,14 +22,16 @@ When no `commands:` section is present in `config.yaml`, the following commands 
 | Status | Show Network Status | `iax2 show netstats` |
 | Status | Show Uptime | `core show uptime` |
 
-> **Reconnect** restores links previously disconnected with "disconnect all" (`ilink 6`). Asterisk/app_rpt tracks this state internally.
+> **Reconnect** restores links previously disconnected with "disconnect all"
+> (`ilink 6`). Asterisk/app_rpt tracks this state internally.
 >
-> Commands with `xxx` as the last token are app_rpt `status`/`cop` actions that require a dummy trailing argument.
+> Commands with `xxx` as the last token are app_rpt `status`/`cop` actions that
+> require a dummy trailing argument.
 
 ## Fields
 
 | Field | Description |
-|-------|-------------|
+| ------- | ------------- |
 | `name` | Label shown in the dropdown |
 | `cmd` | AMI command template. `{node}` is always replaced server-side with the node's number. |
 | `role` | Minimum role required: `readonly`, `readwrite`, `admin`, or `superuser` |
@@ -35,7 +41,7 @@ When no `commands:` section is present in `config.yaml`, the following commands 
 ### Argument fields
 
 | Field | Description |
-|-------|-------------|
+| ------- | ------------- |
 | `name` | Placeholder key used in `cmd` (e.g. `target` matches `{target}`) |
 | `label` | Human-readable label shown in the UI input |
 | `type` | `node_number` (numeric keyboard on mobile) or `string` |
@@ -148,13 +154,17 @@ commands:
 
 ## Security model
 
-Commands are stored entirely server-side. The client never sends raw command text — it sends the **index** of the command in the config list plus a **check string** (`SHA-256("{index}:{cmd_template}")[:16]`). The server:
+Commands are stored entirely server-side. The client never sends raw command
+text — it sends the **index** of the command in the config list plus a **check
+string** (`SHA-256("{index}:{cmd_template}")[:16]`). The server:
 
 1. Validates the index is in range.
-2. Recomputes the check string and rejects mismatches (detects stale clients after a config reload).
+2. Recomputes the check string and rejects mismatches (detects stale clients
+   after a config reload).
 3. Verifies the requesting user's session permission meets the command's `role`.
 4. Substitutes `{node}` with the node's number from the database.
 5. Substitutes any user-supplied `{arg}` values.
 6. Rejects the request if any `{placeholder}` remains after substitution.
 
-The **Functions button is disabled** when AMI is disconnected, so commands are never sent to an unreachable node.
+The **Functions button is disabled** when AMI is disconnected, so commands are
+never sent to an unreachable node.
