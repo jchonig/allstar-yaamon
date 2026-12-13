@@ -24,7 +24,8 @@ cd allstar-yaamon
 | `make snapshot` | GoReleaser cross-compile snapshot (all platforms + .deb, no publish) |
 | `make test-deb` | Build snapshot .deb and run integration tests against the installed package |
 | `make lint` | golangci-lint |
-| `make coverage` | Go test coverage report |
+| `make coverage` | Unit test coverage report |
+| `make coverage-all` | Unit + integration coverage; fails below `COVERAGE_MIN` |
 | `make deps` | `go mod tidy` + verify |
 | `make install-hooks` | Install git pre-commit hook |
 

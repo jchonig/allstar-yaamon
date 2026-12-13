@@ -1,4 +1,8 @@
 APP      := yaamon
+
+# Overridable by coverage-all to build an instrumented image.
+BUILD_TAG  ?= yaamon:dev
+BUILD_ARGS ?=
 VERSION  := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 REPO_URL := $(shell git remote get-url origin 2>/dev/null | sed 's|git@github.com:|https://github.com/|;s|\.git$$||')
 
@@ -18,13 +22,24 @@ DOCKER_GO := docker run --rm \
 
 PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v1.60.0-jammy
 
+# Coverage: raw data goes under COVER_DIR; `make coverage-all` fails when
+# the combined unit + integration total drops below COVERAGE_MIN percent.
+# Raise COVERAGE_MIN whenever coverage goes up.
+COVER_DIR    := test/coverage
+COVERAGE_MIN := 60
+
+# Image the integration targets run; coverage-all swaps in an
+# instrumented build and mounts GOCOVERDIR into the container.
+TEST_IMAGE ?= yaamon:dev
+TEST_COVER ?=
+
 # Names and credentials used by the integration test setup.
 TEST_NET             := yaamon-test-net
 TEST_SUT             := yaamon-sut
 TEST_ADMIN_PASSWORD  := testpassword
 TEST_VIEWER_PASSWORD := viewerpassword
 
-.PHONY: all build build-multi test test-unit coverage lint deps check \
+.PHONY: all build build-multi test test-unit coverage coverage-all lint deps check \
         check-whitespace check-tidy check-docs-index docs-index compile run stop logs watch \
         test-integration test-integration-basepath test-integration-basepath-fresh test-puid e2e e2e-dev snapshot \
         test-deb-integration test-deb \
@@ -39,7 +54,8 @@ build:
 	  --build-arg TARGETOS=linux \
 	  --build-arg TARGETARCH=$(shell uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/') \
 	  --build-arg REPO_URL=$(REPO_URL) \
-	  -t yaamon:dev .
+	  $(BUILD_ARGS) \
+	  -t $(BUILD_TAG) .
 
 ## Build multi-arch Docker image (requires buildx).
 build-multi:
@@ -52,10 +68,21 @@ test: check test-unit build test-integration test-puid e2e
 test-unit:
 	$(DOCKER_GO) go test ./... -race -count=1
 
-## Run unit tests with coverage report (output written to host via volume mount).
+## Run unit tests with coverage of all packages (calls across packages count).
+## Writes coverage.out and coverage.html and prints the total.
 coverage:
-	$(DOCKER_GO) sh -c "go test ./... -coverprofile=coverage.out && go tool cover -html=coverage.out -o coverage.html"
-	@echo "Coverage report: coverage.html"
+	rm -rf $(COVER_DIR) && mkdir -p $(COVER_DIR)/unit
+	$(DOCKER_GO) sh -c "go test ./... -count=1 -cover -coverpkg=./... -args -test.gocoverdir=/src/$(COVER_DIR)/unit && scripts/coverage-report.sh $(COVER_DIR)/unit"
+
+## Combined coverage: unit tests plus the integration suite run against a
+## coverage-instrumented image. Fails below COVERAGE_MIN percent.
+coverage-all:
+	rm -rf $(COVER_DIR) && mkdir -p $(COVER_DIR)/unit $(COVER_DIR)/integration
+	chmod a+w $(COVER_DIR)/integration
+	$(DOCKER_GO) go test ./... -count=1 -cover -coverpkg=./... -args -test.gocoverdir=/src/$(COVER_DIR)/unit
+	$(MAKE) build BUILD_ARGS="--build-arg GO_COVER=1" BUILD_TAG=yaamon:cover
+	$(MAKE) test-integration TEST_IMAGE=yaamon:cover TEST_COVER=$(COVER_DIR)/integration
+	$(DOCKER_GO) scripts/coverage-report.sh $(COVER_DIR)/unit,$(COVER_DIR)/integration $(COVERAGE_MIN)
 
 ## Run linter inside Docker.
 lint:
@@ -147,7 +174,8 @@ test-integration:
 	  -e YAAMON_APPLY_RESET_PASSWORDS=1 \
 	  -e TEST_ADMIN_PASSWORD=testpassword \
 	  -e TEST_VIEWER_PASSWORD=viewerpassword \
-	  yaamon:dev; \
+	  $(if $(TEST_COVER),-v "$(CURDIR)/$(TEST_COVER):/coverdata" -e GOCOVERDIR=/coverdata) \
+	  $(TEST_IMAGE); \
 	echo "Waiting for server..."; \
 	if ! timeout 30 sh -c 'until docker exec $(TEST_SUT) curl -sf http://localhost/health >/dev/null 2>&1; do sleep 1; done'; then \
 	  echo "Server did not start in 30s — container logs:"; \
@@ -432,7 +460,7 @@ uninstall-service:
 
 ## Remove build artifacts.
 clean:
-	rm -rf coverage.out coverage.html
+	rm -rf coverage.out coverage.html $(COVER_DIR)
 
 ## Remove build artifacts and test state (DB, WAL files).
 cleanall: clean
