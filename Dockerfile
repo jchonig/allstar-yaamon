@@ -2,12 +2,14 @@ FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
 ARG TARGETOS
 ARG TARGETARCH
 ARG REPO_URL
+# Set GO_COVER=1 to build a coverage-instrumented binary (make coverage-all).
+ARG GO_COVER
 WORKDIR /build
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
-    go build -ldflags "-s -w -X allstar-yaamon/internal/config.DefaultFooterURL=${REPO_URL}" -o yaamon .
+    go build ${GO_COVER:+-cover -coverpkg=./...} -ldflags "-s -w -X allstar-yaamon/internal/config.DefaultFooterURL=${REPO_URL}" -o yaamon .
 
 FROM alpine:3.20
 RUN apk add --no-cache ca-certificates tzdata curl shadow su-exec && \

@@ -28,7 +28,7 @@ go test ./internal/db/...      # database tests
 go test ./internal/server/...  # handler tests
 go test ./...                  # all packages
 go test -run TestHandleAPI...  # specific test
-make coverage                  # HTML coverage report
+make coverage                  # unit coverage report (coverage.html)
 ```
 
 ## Integration tests
@@ -92,7 +92,18 @@ make install-hooks
 ## Test coverage
 
 ```bash
-make coverage
+make coverage       # unit tests only
+make coverage-all   # unit + integration tests
 ```
 
-Generates an HTML coverage report for all packages and opens it in the browser.
+Both count statements in every package, including calls made from
+another package's tests, and write `coverage.out` and `coverage.html`.
+
+`make coverage-all` also builds a coverage-instrumented image
+(`yaamon:cover`, Docker build arg `GO_COVER=1`) and runs the
+integration suite against it with `GOCOVERDIR` mounted and a fresh
+database (not `test/data`, so the result matches CI), then merges
+the unit and integration data with `scripts/coverage-report.sh`. It
+fails when the total is below `COVERAGE_MIN` in the Makefile; CI runs
+it in the `integration` job and uploads the report as an artifact.
+Raise `COVERAGE_MIN` whenever a change increases coverage.

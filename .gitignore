@@ -12,6 +12,7 @@
 *.out
 coverage.*
 *.coverprofile
+test/coverage/
 profile.cov
 
 # Go workspace
