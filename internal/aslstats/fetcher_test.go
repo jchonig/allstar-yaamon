@@ -49,9 +49,6 @@ func TestFetchParsesAPIResponse(t *testing.T) {
 	if s.Description != "ARRL HQ" {
 		t.Errorf("Description = %q, want ARRL HQ (from node_frequency)", s.Description)
 	}
-	if !s.Web {
-		t.Error("Web = false, want true (access_webtransceiver=\"1\")")
-	}
 	if !s.Keyed {
 		t.Error("Keyed = false, want true")
 	}
@@ -66,25 +63,6 @@ func TestFetchParsesAPIResponse(t *testing.T) {
 	}
 	if len(s.LinkedNodes) != 2 || s.LinkedNodes[0] != "12345" || s.LinkedNodes[1] != "67890" {
 		t.Errorf("LinkedNodes = %v, want [12345 67890]", s.LinkedNodes)
-	}
-}
-
-func TestFetchWebFalseWhenZero(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{
-			"node": {"callsign": "K0EX", "access_webtransceiver": "0", "node_frequency": ""},
-			"stats": {"data": {}}
-		}`))
-	}))
-	defer srv.Close()
-
-	s := newTestFetcher(srv).Fetch(context.Background(), "11111")
-	if s.Error != "" {
-		t.Fatalf("unexpected error: %s", s.Error)
-	}
-	if s.Web {
-		t.Error("Web = true, want false (access_webtransceiver=\"0\")")
 	}
 }
 

@@ -26,7 +26,6 @@ type NodeStats struct {
 	TotalKeyups    int       `json:"total_keyups"`
 	LinkedNodes    []string  `json:"linked_nodes"`
 	ConnectedLinks int       `json:"connected_links"`
-	Web            bool      `json:"web"`
 	FetchedAt      time.Time `json:"fetched_at"`
 	Error          string    `json:"error,omitempty"`
 }
@@ -157,9 +156,8 @@ func (f *Fetcher) FetchAll(ctx context.Context, nodeNumbers []string) map[string
 // Bulk response:       map[nodeNumber]rawNodeEntry.
 type rawNodeEntry struct {
 	Node struct {
-		Callsign             string `json:"callsign"`
-		AccessWebtransceiver string `json:"access_webtransceiver"` // "0" or "1"
-		NodeFrequency        string `json:"node_frequency"`        // site/description
+		Callsign      string `json:"callsign"`
+		NodeFrequency string `json:"node_frequency"` // site/description
 	} `json:"node"`
 	Stats struct {
 		Data struct {
@@ -177,7 +175,6 @@ func parseEntry(nodeNumber string, raw rawNodeEntry) NodeStats {
 		NodeNumber:  nodeNumber,
 		Callsign:    raw.Node.Callsign,
 		Description: raw.Node.NodeFrequency,
-		Web:         raw.Node.AccessWebtransceiver != "" && raw.Node.AccessWebtransceiver != "0",
 		Keyed:       raw.Stats.Data.Keyed,
 		FetchedAt:   time.Now(),
 	}

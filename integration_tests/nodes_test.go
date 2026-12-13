@@ -239,7 +239,6 @@ func TestConnectionsEndpointReturnsJSON(t *testing.T) {
 		NodeNumber  string `json:"node_number"`
 		Connections []struct {
 			NodeNumber string `json:"node_number"`
-			Web        bool   `json:"web"`
 		} `json:"connections"`
 		BubbleChartURL string `json:"bubble_chart_url"`
 	}
