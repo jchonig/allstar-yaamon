@@ -169,8 +169,9 @@ func TestSecurity_AMIPasswordInDBNotExposed(t *testing.T) {
 
 func TestSecurity_LoginRateLimit(t *testing.T) {
 	// Use a dedicated test IP via X-Forwarded-For so the rate-limiter tracks
-	// this synthetic address instead of 127.0.0.1, leaving the shared loopback
-	// address unblocked for all other tests.
+	// this synthetic address instead of the test runner's own, leaving it
+	// unblocked for all other tests. The SUT config lists the Docker network
+	// in server.trusted_proxies, so the header is honoured.
 	const testIP = "192.0.2.99" // TEST-NET, reserved by RFC 5737
 
 	doLogin := func(password string) *http.Response {

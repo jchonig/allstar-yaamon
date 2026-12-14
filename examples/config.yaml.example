@@ -29,6 +29,12 @@ server:
   #                                 # clear) and have an external layer handling security.
   # allow_public_plaintext: true
 
+  # trusted_proxies:          # Reverse proxies whose X-Forwarded-For/X-Real-IP
+  #   - 127.0.0.0/8           # and proxy/Tailscale identity headers are honoured.
+  #   - ::1/128               # Default: loopback only. Add your proxy's address or
+  #                           # Docker network when it is not on this host, e.g.
+  #   - 172.18.0.0/16         # Caddy in another container. List only proxies.
+
 tls:
   mode: disabled             # disabled | self_signed | provided | acme
   # cert_file: /etc/yaamon/fullchain.pem   # required for mode: provided
