@@ -7,7 +7,7 @@ VERSION  := $(shell git describe --tags --always --dirty 2>/dev/null || echo "de
 REPO_URL := $(shell git remote get-url origin 2>/dev/null | sed 's|git@github.com:|https://github.com/|;s|\.git$$||')
 
 # Builder image for tests, lint, and deps — Debian-based so the race detector works.
-BUILDER := golang:1.26
+BUILDER := golang:1.27
 
 # Mount the host Go module and build caches so Docker runs don't re-download modules.
 GOMODCACHE := $(shell go env GOMODCACHE 2>/dev/null || echo $(HOME)/go/pkg/mod)
