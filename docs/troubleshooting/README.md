@@ -51,8 +51,11 @@ Look for lines with `tailscale auth` or `oauth2 auth`:
 
 4. The user has their Tailscale login (e.g. `jch@honig.net`) in their **Tailscale
    Usernames** profile field.
-5. YAAMon is not directly reachable from clients — only Caddy should reach it,
-   otherwise headers can be spoofed.
+5. Caddy's address is in `server.trusted_proxies` (default: loopback only).
+   If not, YAAMon drops the Tailscale headers and logs `ignoring identity
+   header from a peer that is not a trusted proxy` with the peer address to
+   add.
+6. YAAMon is not directly reachable from clients — only Caddy should reach it.
 
 ## Checklist for OAuth2 / oauth2-proxy auth
 
@@ -66,7 +69,10 @@ Look for lines with `tailscale auth` or `oauth2 auth`:
 4. The user's OIDC provider groups appear in `group_roles`.
 5. oauth2-proxy is configured with `set-xauthrequest = true` to inject the
    headers.
-6. YAAMon is not directly reachable from clients — only the proxy should reach
+6. The proxy's address is in `server.trusted_proxies` (default: loopback
+   only). If not, YAAMon drops the headers and logs `ignoring identity header
+   from a peer that is not a trusted proxy` with the peer address to add.
+7. YAAMon is not directly reachable from clients — only the proxy should reach
    it.
 
 ## Docker bind-mount ownership

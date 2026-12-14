@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net/netip"
 	"strings"
 
 	"github.com/spf13/viper"
@@ -86,6 +87,33 @@ type ServerConfig struct {
 	BindAddress          string `mapstructure:"bind_address"`
 	BasePath             string `mapstructure:"base_path"`
 	AllowPublicPlaintext bool   `mapstructure:"allow_public_plaintext"`
+	// TrustedProxies lists the reverse proxies (IP addresses or CIDRs)
+	// whose X-Forwarded-For/X-Real-IP and proxy/Tailscale identity headers
+	// YAAMon accepts. The same headers from any other peer are dropped.
+	TrustedProxies []string `mapstructure:"trusted_proxies"`
+}
+
+// TrustedProxyPrefixes parses TrustedProxies. A bare address is treated as
+// a single-host prefix.
+func (c ServerConfig) TrustedProxyPrefixes() ([]netip.Prefix, error) {
+	out := make([]netip.Prefix, 0, len(c.TrustedProxies))
+	for _, s := range c.TrustedProxies {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			continue
+		}
+		if p, err := netip.ParsePrefix(s); err == nil {
+			out = append(out, p.Masked())
+			continue
+		}
+		a, err := netip.ParseAddr(s)
+		if err != nil {
+			return nil, fmt.Errorf("invalid entry %q: want an IP address or CIDR", s)
+		}
+		a = a.Unmap()
+		out = append(out, netip.PrefixFrom(a, a.BitLen()))
+	}
+	return out, nil
 }
 
 type TLSConfig struct {
@@ -119,6 +147,7 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("server.bind_address", "")
 	v.SetDefault("server.base_path", "")
 	v.SetDefault("server.allow_public_plaintext", false)
+	v.SetDefault("server.trusted_proxies", []string{"127.0.0.0/8", "::1/128"})
 	v.SetDefault("tls.mode", "disabled")
 	v.SetDefault("tls.acme_cache_dir", "/etc/yaamon/acme")
 	v.SetDefault("db.path", "/var/lib/yaamon/yaamon.db")
@@ -219,6 +248,9 @@ func validate(cfg *Config) error {
 	}
 	if cfg.TLS.Mode != "disabled" && (cfg.Server.HTTPSPort < 1 || cfg.Server.HTTPSPort > 65535) {
 		return fmt.Errorf("server.https_port must be 1–65535")
+	}
+	if _, err := cfg.Server.TrustedProxyPrefixes(); err != nil {
+		return fmt.Errorf("server.trusted_proxies: %w", err)
 	}
 	validRoles := map[string]bool{"readonly": true, "readwrite": true, "admin": true, "superuser": true}
 	for i, cmd := range cfg.Commands.Commands {

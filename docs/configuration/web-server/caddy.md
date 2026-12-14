@@ -55,6 +55,15 @@ tailscale_auth:
   avatar_header: Tailscale-User-Profile-Pic
 ```
 
+When Caddy and YAAMon run in separate containers, add the Docker network to
+[`server.trusted_proxies`](README.md#trusted-proxies) so YAAMon accepts the
+Tailscale headers from Caddy:
+
+```yaml
+server:
+  trusted_proxies: [127.0.0.0/8, "::1/128", 172.18.0.0/16]
+```
+
 See [Tailscale Authentication](../tailscale.md) for the full setup guide.
 
 ## With oauth2-proxy (OIDC / Kanidm)

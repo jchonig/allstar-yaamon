@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"strings"
@@ -52,6 +53,7 @@ type Server struct {
 	sseBroker    *sse.Broker
 	tmpls        map[string]*template.Template
 	loginLimiter *loginLimiter
+	trustedProxies []netip.Prefix // peers whose forwarded and identity headers are honoured
 	callookClient *qrz.Client           // shared cache + callook; no QRZ credentials
 	qrzClients    map[int64]*qrz.Client // per-user QRZ XML clients (credentials set)
 	qrzMu         sync.RWMutex
@@ -101,6 +103,11 @@ func New(cfg *config.Config, database *db.DB, webFS embed.FS) (*Server, error) {
 	}
 	s.linksCache = newLinksCache()
 	s.sseBroker = sse.NewBroker()
+	tp, err := cfg.Server.TrustedProxyPrefixes()
+	if err != nil {
+		return nil, fmt.Errorf("server.trusted_proxies: %w", err)
+	}
+	s.trustedProxies = tp
 	s.loginLimiter = newLoginLimiter()
 	s.callookClient = qrz.New("", "") // always available; per-user credentials in qrzClients
 	s.qrzClients = make(map[int64]*qrz.Client)
@@ -225,9 +232,9 @@ func (s *Server) render(w http.ResponseWriter, page string, data any) {
 
 func (s *Server) Run() error {
 	r := chi.NewRouter()
-	// RealIP trusts forwarded-address headers from any client; it is being
-	// replaced by a trusted-proxy check (server.trusted_proxies).
-	r.Use(middleware.RealIP) //nolint:staticcheck // SA1019: replaced in the trusted-proxies change
+	// First, so the logger, CSRF check and proxy auth only see forwarded and
+	// identity headers that came from a trusted proxy.
+	r.Use(trustedProxyMiddleware(s.trustedProxies, identityHeaders(s.cfg.ProxyAuth, s.cfg.TailscaleAuth)))
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 	r.Use(csrfMiddleware)

@@ -56,6 +56,23 @@ tailscale_auth:
   avatar_header: Tailscale-User-Profile-Pic
 ```
 
+## Trusting the proxy
+
+YAAMon accepts the Tailscale headers only from the addresses in
+[`server.trusted_proxies`](web-server/README.md#trusted-proxies). The default
+is loopback, which covers `tailscale serve` and a Caddy on the same host. When
+Caddy runs in another Docker container, add the Docker network it shares with
+YAAMon:
+
+```yaml
+server:
+  trusted_proxies: [127.0.0.0/8, "::1/128", 172.18.0.0/16]
+```
+
+Do not add Tailscale's `100.64.0.0/10` range. Requests from your tailnet reach
+YAAMon through Caddy, and trusting the whole range would let any tailnet
+device send a forged `Tailscale-User-Login`.
+
 ## Mapping users to Tailscale logins
 
 Each YAAMon user must have their Tailscale login name listed in their profile

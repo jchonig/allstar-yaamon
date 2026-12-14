@@ -1,6 +1,9 @@
 server:
   http_port: 80
   redirect_http: false
+  # The test runner reaches the SUT over a Docker bridge network, and the
+  # rate-limit test sets X-Forwarded-For, so trust the Docker address ranges.
+  trusted_proxies: [172.16.0.0/12, 192.168.0.0/16, 10.0.0.0/8]
   base_path: /yaamon
 tls:
   mode: disabled

@@ -62,12 +62,19 @@ derivation). Implements FIDO2 discoverable credentials.
 ## Middleware chain
 
 ```text
-RealIP → Logger → Recoverer → CSRF → setupGuard
+trustedProxy → Logger → Recoverer → CSRF → setupGuard
     → proxyAuthMiddleware   (Tailscale first, then OAuth2; sets session in context)
     → sessions.Middleware   (reads cookie only if context has no session yet)
     → validateSessionUser   (checks DB for non-proxy sessions; clears stale cookies)
     → RequirePermission(…)  (per-route group)
 ```
+
+`trustedProxy` replaces chi's deprecated `RealIP`, which believed
+`X-Forwarded-For` from any client. For peers in `server.trusted_proxies` it
+sets `RemoteAddr` from `X-Forwarded-For`, read right to left and skipping
+trusted hops, or else from `X-Real-IP`. From other peers it drops the
+forwarded headers and the configured proxy-auth and Tailscale identity
+headers before anything else sees them.
 
 ## Sessions
 

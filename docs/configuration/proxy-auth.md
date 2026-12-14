@@ -71,7 +71,12 @@ present.
 
 ## Security considerations
 
-YAAMon trusts the proxy headers unconditionally. Ensure that:
+YAAMon accepts the `username_header` and `groups_header` only from the
+addresses in
+[`server.trusted_proxies`](web-server/README.md#trusted-proxies), which
+defaults to loopback. From any other peer it drops them. If oauth2-proxy or
+Caddy is not on the same host (for example, in another Docker container), add
+its address. Also ensure that:
 
 - YAAMon is **not directly reachable** from the internet — only the proxy should
   be able to reach it.
