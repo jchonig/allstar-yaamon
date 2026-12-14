@@ -25,6 +25,21 @@ func (e Event) Get(key string) string { return e.Headers[key] }
 func (e Event) Type() string          { return e.Headers["Event"] }
 func (e Event) IsResponse() bool      { _, ok := e.Headers["Response"]; return ok }
 
+// Reconnect backoff: starts at initialBackoff after a failed attempt and
+// doubles up to maxBackoff; it resets once a session authenticates.
+const (
+	initialBackoff = time.Second
+	maxBackoff     = 60 * time.Second
+)
+
+// actionSeq numbers the ActionIDs that SendActionWait generates.
+var actionSeq atomic.Uint64
+
+// nextActionID returns a process-unique ActionID.
+func nextActionID() string {
+	return fmt.Sprintf("ya-%d", actionSeq.Add(1))
+}
+
 // Client manages a single persistent AMI TCP connection with automatic reconnect.
 type Client struct {
 	nodeID     int64
@@ -34,6 +49,11 @@ type Client struct {
 	port       int
 	user       string
 	pass       string
+
+	// Reconnect backoff bounds (initialBackoff/maxBackoff unless a test
+	// changes them before Start).
+	backoffMin time.Duration
+	backoffMax time.Duration
 
 	events    chan Event
 	quit      chan struct{}
@@ -56,6 +76,8 @@ func NewClient(nodeID int64, name, nodeNumber, host string, port int, user, pass
 		port:       port,
 		user:       user,
 		pass:       pass,
+		backoffMin: initialBackoff,
+		backoffMax: maxBackoff,
 		events:     make(chan Event, 128),
 		quit:       make(chan struct{}),
 		pending:    make(map[string]chan Event),
@@ -79,7 +101,8 @@ func (c *Client) Stop() {
 	})
 }
 
-// Events returns the read-only channel of AMI events.
+// Events returns the read-only channel of AMI events. It is closed once
+// the client has been started and then stopped.
 func (c *Client) Events() <-chan Event { return c.events }
 
 // IsConnected reports whether the AMI session is currently authenticated.
@@ -99,10 +122,15 @@ func (c *Client) SendAction(headers map[string]string) error {
 
 // SendActionWait sends an AMI action with a unique ActionID and waits up to
 // timeout for the corresponding response block. Returns an error if the
-// response indicates failure or the timeout elapses.
+// response indicates failure or the timeout elapses. The caller's headers
+// map is not modified.
 func (c *Client) SendActionWait(headers map[string]string, timeout time.Duration) (Event, error) {
-	actionID := fmt.Sprintf("ya-%d", time.Now().UnixNano())
-	headers["ActionID"] = actionID
+	actionID := nextActionID()
+	action := make(map[string]string, len(headers)+1)
+	for k, v := range headers {
+		action[k] = v
+	}
+	action["ActionID"] = actionID
 
 	ch := make(chan Event, 1)
 	c.mu.Lock()
@@ -121,7 +149,7 @@ func (c *Client) SendActionWait(headers map[string]string, timeout time.Duration
 		c.mu.Unlock()
 	}()
 
-	if err := writeAction(conn, headers); err != nil {
+	if err := writeAction(conn, action); err != nil {
 		return Event{}, err
 	}
 
@@ -156,7 +184,11 @@ func writeAction(conn net.Conn, headers map[string]string) error {
 }
 
 func (c *Client) reconnectLoop(ctx context.Context) {
-	backoff := time.Second
+	// readLoop, the only sender on events, runs in this goroutine, so
+	// closing here lets consumers ranging over Events() finish.
+	defer close(c.events)
+
+	backoff := c.backoffMin
 	for {
 		select {
 		case <-c.quit:
@@ -166,7 +198,12 @@ func (c *Client) reconnectLoop(ctx context.Context) {
 		default:
 		}
 
-		if err := c.connect(ctx); err != nil {
+		authed, err := c.connect(ctx)
+		if authed {
+			// The session was healthy before it dropped: start over.
+			backoff = c.backoffMin
+		}
+		if err != nil {
 			select {
 			case <-c.quit:
 				return
@@ -184,12 +221,11 @@ func (c *Client) reconnectLoop(ctx context.Context) {
 				return
 			case <-time.After(backoff):
 			}
-			if backoff < 60*time.Second {
+			if backoff < c.backoffMax {
 				backoff *= 2
 			}
 			continue
 		}
-		backoff = time.Second // reset after clean disconnect
 	}
 }
 
@@ -218,10 +254,12 @@ func dialAMI(ctx context.Context, host string, port int, timeout time.Duration) 
 	return d.DialContext(ctx, "tcp", addr)
 }
 
-func (c *Client) connect(ctx context.Context) error {
+// connect runs one AMI session: dial, log in, then read until the
+// connection ends. authed reports whether the session authenticated.
+func (c *Client) connect(ctx context.Context) (authed bool, err error) {
 	conn, err := dialAMI(ctx, c.host, c.port, 10*time.Second)
 	if err != nil {
-		return fmt.Errorf("dial %s:%d: %w", c.host, c.port, err)
+		return false, fmt.Errorf("dial %s:%d: %w", c.host, c.port, err)
 	}
 
 	c.mu.Lock()
@@ -229,6 +267,7 @@ func (c *Client) connect(ctx context.Context) error {
 	c.mu.Unlock()
 
 	defer func() {
+		authed = c.connected.Load()
 		c.connected.Store(false)
 		_ = conn.Close()
 		c.mu.Lock()
@@ -243,7 +282,7 @@ func (c *Client) connect(ctx context.Context) error {
 	// Read the AMI banner (e.g. "Asterisk Call Manager/1.3").
 	banner, err := r.ReadString('\n')
 	if err != nil {
-		return fmt.Errorf("read banner: %w", err)
+		return false, fmt.Errorf("read banner: %w", err)
 	}
 	slog.Debug("AMI banner", "node_id", c.nodeID, "node", c.nodeName, "node_number", c.nodeNumber, "banner", strings.TrimSpace(banner))
 
@@ -253,10 +292,10 @@ func (c *Client) connect(ctx context.Context) error {
 		"Username": c.user,
 		"Secret":   c.pass,
 	}); err != nil {
-		return fmt.Errorf("send login: %w", err)
+		return false, fmt.Errorf("send login: %w", err)
 	}
 
-	return c.readLoop(ctx, r)
+	return false, c.readLoop(ctx, r)
 }
 
 // readLoop reads blank-line-delimited AMI message blocks until the connection closes.
