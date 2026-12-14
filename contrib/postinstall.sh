@@ -24,6 +24,11 @@ if [ -d /run/systemd/system ]; then
     echo "  sudo a2enconf yaamon-subdomain   # dedicated subdomain (edit ServerName first)"
     echo "  sudo systemctl reload apache2"
     echo ""
+    echo "For subfolder mode, also set base_path in /etc/yaamon/config.yaml:"
+    echo "  server:"
+    echo "    base_path: /yaamon"
+    echo "  Then: sudo systemctl restart yaamon"
+    echo ""
     echo "Config files: /etc/apache2/conf-available/yaamon-{subfolder,subdomain}.conf"
 else
     echo ""

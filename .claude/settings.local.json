@@ -100,7 +100,14 @@
       "Bash(sed -n '32,60p' ~/go/pkg/mod/github.com/go-webauthn/webauthn@v0.17.4/webauthn/types_session.go)",
       "Bash(xargs ls -lt)",
       "Bash(chmod +x /Volumes/Projects/Radio/allstar-yaamon/scripts/gen-docs-index.sh)",
-      "Bash(/Volumes/Projects/Radio/allstar-yaamon/scripts/gen-docs-index.sh)"
+      "Bash(/Volumes/Projects/Radio/allstar-yaamon/scripts/gen-docs-index.sh)",
+      "Bash(identify /tmp/phone-screenshot.png)",
+      "Bash(convert /tmp/phone-screenshot.png -region 900x40+60+20 -blur 0x12 /tmp/phone-screenshot-blurred.png)",
+      "Bash(magick /tmp/phone-screenshot.png -fill '#2b2b2b' -draw 'rectangle 55,20 730,55' /tmp/phone-screenshot-blurred.png)",
+      "Bash(magick *)",
+      "Bash(grep -E \"\\\\.\\(go|html\\)$\")",
+      "Bash(npx playwright *)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(d.get\\('packages',{}\\).get\\('node_modules/@playwright/test',{}\\).get\\('version','not found'\\)\\)\")"
     ]
   }
 }

@@ -190,3 +190,5 @@ Internet / Tailscale
 
 YAAMon is on the Docker bridge network and not directly reachable from
 outside. All auth headers are injected by Caddy/oauth2-proxy.
+
+<!-- gate test, not to be merged -->
