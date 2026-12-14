@@ -3,6 +3,20 @@
   "extends": [
     "config:recommended"
   ],
+  "schedule": [
+    "* 0-5 * * 1"
+  ],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": true
+  },
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "automerge": true,
+    "labels": [
+      "security"
+    ]
+  },
   "pinDigests": true,
   "postUpdateOptions": [
     "gomodTidy"
@@ -45,21 +59,53 @@
   ],
   "packageRules": [
     {
-      "description": "The Playwright image must match @playwright/test; bump the npm range so both move together",
+      "description": "Automerge non-major updates once CI passes",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pinDigest"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "One pull request for golang.org/x modules",
+      "matchPackageNames": [
+        "golang.org/x/**"
+      ],
+      "groupName": "golang.org/x"
+    },
+    {
+      "description": "One pull request for non-major GitHub Actions updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pinDigest"
+      ],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "The Playwright image must match @playwright/test; bump the npm range so both move together. Not automerged: CI does not run the e2e tests",
       "matchPackageNames": [
         "@playwright/test",
         "mcr.microsoft.com/playwright"
       ],
       "groupName": "Playwright",
-      "rangeStrategy": "bump"
+      "rangeStrategy": "bump",
+      "automerge": false
     },
     {
-      "description": "Update the Go toolchain everywhere at once",
+      "description": "Update the Go toolchain everywhere at once. Not automerged: a Go minor release can change the toolchain's behavior",
       "matchPackageNames": [
         "go",
         "golang"
       ],
-      "groupName": "Go"
+      "groupName": "Go",
+      "automerge": false
     }
   ]
 }
