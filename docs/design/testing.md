@@ -96,6 +96,19 @@ Install as a git hook:
 make install-hooks
 ```
 
+## Security scans
+
+```bash
+make scan          # all three below
+make vulncheck     # govulncheck: known Go vulnerabilities in called code
+make scan-config   # Trivy: Dockerfile misconfigurations and secrets
+make scan-image    # Trivy: fixable HIGH/CRITICAL vulnerabilities in the image
+```
+
+These need network access for the vulnerability databases, so they are
+not part of `make check`. CI runs `make scan` on every pull request;
+see [CI/CD](cicd.md#security-scanning).
+
 ## Test coverage
 
 ```bash
