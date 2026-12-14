@@ -8,31 +8,39 @@ installation is required on the host.
 
 ### `ci.yml` — Continuous Integration
 
-Triggers on pushes to `main` and on pull requests, but **only when
-build-relevant files change**. Pushes that touch only `docs/**`,
-`*.md`, `contrib/**`, `examples/**`, or other non-code files skip CI
-entirely — GitHub marks the workflow as passed so docs-only PRs still
-merge cleanly.
+Runs on every pull request and every push to `main`.
 
-The path filter covers: `**/*.go`, `go.mod`, `go.sum`, `Dockerfile`,
-`Dockerfile.release`, `.trivyignore`, `Makefile`, `web/**`,
-`scripts/**`, `e2e/**`, `integration_tests/**`,
-`.github/workflows/**`.
+- **`check`** always runs `make check` (whitespace, `go mod tidy`, docs
+  index, golangci-lint and markdownlint), so docs-only changes are
+  linted too.
+- **`changes`** diffs the pull request (or push) and decides whether
+  build-relevant files changed: `*.go`, `go.mod`, `go.sum`,
+  `Dockerfile`, `Dockerfile.release`, `.trivyignore`, `.goreleaser.yml`,
+  `Makefile`, and anything under `web/`, `scripts/`, `e2e/`,
+  `integration_tests/`, `test/` or `.github/workflows/`. If the diff
+  can't be computed, it assumes they did.
+- When they did, the build and test jobs run:
+  1. **Unit tests** (`test`) — `make test-unit` inside Docker
+  2. **Security scans** (`scan`) — `make scan`; see
+     [Security scanning](#security-scanning)
+  3. **Docker image build** (`docker`) — multi-arch (amd64 + arm64)
+  4. **Integration tests** (`integration`) — `make coverage-all`
+  5. **PUID/PGID test** (`test-puid`) — the entrypoint uid/gid handling
+  6. **Deb tests** (`test-deb`) — GoReleaser snapshot `.deb`, installed
+     on Ubuntu 22.04 and run through the integration tests
+- **`gate`** runs last, always, and passes only if every other job
+  passed or was skipped.
 
-Stages (in order):
+### Branch protection
 
-1. **Pre-commit checks** — whitespace validation + `go mod tidy` verification
-2. **Unit tests** — `go test ./...` inside a Docker container
-3. **Docker image build** — multi-arch build (amd64 + arm64) verification
-4. **Integration tests** — start the SUT container, run Go integration
-   tests against it
-5. **PUID/PGID test** — verify the entrypoint uid/gid handling
-6. **GoReleaser snapshot** — build `.deb` packages without publishing
-7. **Deb integration tests** — install the `.deb` on Ubuntu 22.04 and
-   run integration tests
+`main` requires the `gate` check to pass before a pull request can
+merge; it is the only required check, so skipped jobs never block a
+merge. The branch need not be up to date with `main` first, so
+Renovate pull requests don't need rebasing to merge. Admins can bypass
+the requirement (`enforce_admins` is off) for emergencies.
 
-A separate **security scan** job runs `make scan` in parallel with the
-stages above; see [Security scanning](#security-scanning).
+If a job is renamed or added, add it to the `gate` job's `needs` list;
+a job missing from it is not enforced.
 
 ### `branch.yml` — Branch Image Builds
 
