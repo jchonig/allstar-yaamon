@@ -236,17 +236,32 @@ func applyUsers(ctx context.Context, database *db.DB, sf *StateFile, opts ApplyO
 		if err != nil {
 			return r, err
 		}
+		// Superusers left once the wanted users are applied: those the
+		// state file names plus unwanted ones that exist now. Computed from
+		// the state file rather than the database, so a dry-run (which
+		// creates and promotes nobody) gives the same answer as a real run.
+		superusers := 0
+		for _, spec := range sf.Users {
+			if spec.Permission == db.PermSuperuser {
+				superusers++
+			}
+		}
+		for _, u := range existing {
+			if _, wanted := wantedByName[u.Username]; !wanted && u.Permission == db.PermSuperuser {
+				superusers++
+			}
+		}
 		for _, u := range existing {
 			if _, wanted := wantedByName[u.Username]; wanted {
 				continue
 			}
 			// Never delete the last superuser.
 			if u.Permission == db.PermSuperuser {
-				n, _ := database.CountSuperusers(ctx)
-				if n <= 1 {
+				if superusers <= 1 {
 					fmt.Printf("  skipping purge of %q: last superuser\n", u.Username)
 					continue
 				}
+				superusers--
 			}
 			if opts.DryRun {
 				fmt.Printf("  [dry-run] would delete user %q\n", u.Username)
@@ -285,6 +300,14 @@ func applyNodes(ctx context.Context, database *db.DB, sf *StateFile, opts ApplyO
 			if opts.DryRun {
 				fmt.Printf("  [dry-run] would create node %q (%s)\n", spec.Name, spec.NodeNumber)
 				r.NodesCreated++
+				// The node does not exist yet, so all its favorites are new.
+				for i, f := range spec.Favorites {
+					if f.NodeNumber == "" {
+						return r, fmt.Errorf("node %q favorites[%d]: missing node_number", spec.NodeNumber, i)
+					}
+					fmt.Printf("    [dry-run] would create favorite %s in node %s\n", f.NodeNumber, spec.NodeNumber)
+					r.FavsCreated++
+				}
 			} else {
 				n, err := database.CreateNode(ctx, db.Node{
 					Name: spec.Name, NodeNumber: spec.NodeNumber,

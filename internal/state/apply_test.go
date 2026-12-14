@@ -246,3 +246,71 @@ func writeTempYAML(t *testing.T, content string) string {
 	_ = f.Close()
 	return f.Name()
 }
+
+// A dry-run must report the same changes a real run then makes.
+func TestApplyDryRunMatchesRealRun(t *testing.T) {
+	su := func(name string) UserSpec {
+		return UserSpec{Username: name, Permission: "superuser", Password: "password1234"}
+	}
+	ro := func(name string) UserSpec {
+		return UserSpec{Username: name, Permission: "readonly", Password: "password1234"}
+	}
+	tests := []struct {
+		name  string
+		seed  *StateFile
+		apply *StateFile
+		want  ChangeReport
+	}{
+		{
+			name: "favorites of a new node",
+			seed: &StateFile{Users: []UserSpec{su("admin")}},
+			apply: &StateFile{
+				Users: []UserSpec{su("admin")},
+				Nodes: []NodeSpec{{Name: "N", NodeNumber: "11111", Enabled: true,
+					Favorites: []FavoriteSpec{{NodeNumber: "12345"}, {NodeNumber: "27339"}}}},
+			},
+			want: ChangeReport{NodesCreated: 1, FavsCreated: 2},
+		},
+		{
+			name: "purge keeps the last of several unwanted superusers",
+			seed: &StateFile{Users: []UserSpec{su("alice"), su("bob"), ro("dave")}},
+			apply: &StateFile{
+				Purge: PurgePolicy{Users: true},
+				Users: []UserSpec{ro("dave")},
+			},
+			want: ChangeReport{UsersDeleted: 1},
+		},
+		{
+			name: "purge removes an old superuser replaced by a new one",
+			seed: &StateFile{Users: []UserSpec{su("alice")}},
+			apply: &StateFile{
+				Purge: PurgePolicy{Users: true},
+				Users: []UserSpec{su("carol")},
+			},
+			want: ChangeReport{UsersCreated: 1, UsersDeleted: 1},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := context.Background()
+			database := newTestDB(t)
+			if _, err := Apply(ctx, database, tt.seed, ApplyOptions{}); err != nil {
+				t.Fatalf("seed: %v", err)
+			}
+			dry, err := Apply(ctx, database, tt.apply, ApplyOptions{DryRun: true})
+			if err != nil {
+				t.Fatalf("dry-run: %v", err)
+			}
+			real, err := Apply(ctx, database, tt.apply, ApplyOptions{})
+			if err != nil {
+				t.Fatalf("real run: %v", err)
+			}
+			if real != tt.want {
+				t.Errorf("real run = %+v, want %+v", real, tt.want)
+			}
+			if dry != real {
+				t.Errorf("dry-run = %+v, real run = %+v", dry, real)
+			}
+		})
+	}
+}
