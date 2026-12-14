@@ -10,6 +10,7 @@
 - [docker-compose](installation/docker-compose.md)
 - [Docker](installation/docker.md)
 - [Migrating from AllScan or Allmon3](installation/migration.md)
+- [Upgrade Notes](installation/upgrading.md)
 
 ## [Configuration](configuration/README.md)
 

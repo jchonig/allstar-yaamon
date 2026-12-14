@@ -83,6 +83,14 @@ changelog:
       - "^chore:"
       - Merge pull request
       - Merge branch
+  # A commit whose subject starts with "BREAKING:" is listed first, under a
+  # heading that links to the upgrade notes. See docs/design/cicd.md.
+  groups:
+    - title: "⚠️ Breaking changes — read the [upgrade notes](https://yaamon.n2vlv.net/installation/upgrading/) before upgrading"
+      regexp: '^.*?BREAKING:'
+      order: 0
+    - title: Changes
+      order: 999
 
 release:
   draft: false

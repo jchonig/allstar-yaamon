@@ -102,7 +102,20 @@ Configured in `.goreleaser.yml`:
 - **archives**: tar.gz with README, LICENSE, example config, systemd unit
 - **dockers**: multi-arch manifest push to GHCR
 - **changelog**: auto-generated from commit messages (excludes docs/test/chore
-  commits)
+  commits). Commits whose subject starts with `BREAKING:` are grouped first
+  under "⚠️ Breaking changes", which links to the
+  [upgrade notes](../installation/upgrading.md).
+
+### Marking a breaking change
+
+A change that needs users to act when they upgrade (a new setting they must
+set, a default that changed, a removed option):
+
+1. Start the pull request title with `BREAKING:`. PRs are squash-merged, so
+   the title becomes the commit subject that GoReleaser groups on.
+2. In the same pull request, add an entry to
+   [Upgrade notes](../installation/upgrading.md) that says who is affected
+   and what to change.
 
 ## Deployment topology (reference)
 
