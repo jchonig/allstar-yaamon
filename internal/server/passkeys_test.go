@@ -21,7 +21,7 @@ func newPasskeyTestServer(t *testing.T) (*Server, *db.DB, *auth.Manager) {
 	if err != nil {
 		t.Fatalf("Open DB: %v", err)
 	}
-	t.Cleanup(func() { database.Close() })
+	t.Cleanup(func() { _ = database.Close() })
 	mgr := auth.NewManager(make([]byte, 32), false)
 	wa, err := wawebauthn.New(&wawebauthn.Config{
 		RPDisplayName: "Test",

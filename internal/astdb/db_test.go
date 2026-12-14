@@ -104,7 +104,7 @@ func TestLoadFile(t *testing.T) {
 	if _, err := f.WriteString(sb.String()); err != nil {
 		t.Fatal(err)
 	}
-	f.Close()
+	_ = f.Close()
 
 	db := New(f.Name(), false)
 	db.loadFile()
@@ -144,7 +144,7 @@ func TestLoadFileTooSmall(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.WriteString("1000|KD9ABC|Hub|Chicago, IL\n") //nolint:errcheck
-	f.Close()
+	_ = f.Close()
 
 	db := New(f.Name(), false)
 	db.loadFile()
@@ -157,7 +157,7 @@ func TestRefreshDownloadsAndSavesFile(t *testing.T) {
 	// Build a response body large enough to pass the 25-entry guard.
 	var sb strings.Builder
 	for i := 1000; i < 1030; i++ {
-		sb.WriteString(fmt.Sprintf("%d|W%dXY|Node %d|City, ST\n", i, i, i))
+		fmt.Fprintf(&sb, "%d|W%dXY|Node %d|City, ST\n", i, i, i)
 	}
 	body := sb.String()
 
@@ -285,7 +285,7 @@ func TestNoUpdateSkipsNetwork(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.WriteString(sb.String()) //nolint:errcheck
-	f.Close()
+	_ = f.Close()
 
 	db := New(f.Name(), false)
 	db.client = &http.Client{Transport: rewriteHost(srv.URL)}

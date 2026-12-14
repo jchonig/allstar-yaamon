@@ -39,7 +39,7 @@ func TestCheckFilePermissions_ConfigFile(t *testing.T) {
 		if len(warns) != tc.wantLen {
 			t.Errorf("mode %04o: got %d warnings, want %d: %v", tc.mode, len(warns), tc.wantLen, warns)
 		}
-		os.Remove(path)
+		_ = os.Remove(path)
 	}
 }
 
@@ -63,7 +63,7 @@ func TestCheckFilePermissions_TLSKey(t *testing.T) {
 		if len(warns) != tc.wantLen {
 			t.Errorf("TLS key mode %04o: got %d warnings, want %d: %v", tc.mode, len(warns), tc.wantLen, warns)
 		}
-		os.Remove(path)
+		_ = os.Remove(path)
 	}
 }
 

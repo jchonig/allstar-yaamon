@@ -13,7 +13,7 @@ func (db *DB) LoadQRZCache(ctx context.Context) (map[string]json.RawMessage, err
 	if err != nil {
 		return nil, fmt.Errorf("load qrz cache: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := make(map[string]json.RawMessage)
 	for rows.Next() {
 		var call, raw string

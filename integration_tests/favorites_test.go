@@ -23,7 +23,7 @@ func TestFavoritesCRUD(t *testing.T) {
 		"location":    "Newington, CT",
 	})
 	if resp.StatusCode != http.StatusCreated {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("create favorite: expected 201, got %d", resp.StatusCode)
 	}
 	var created struct {
@@ -41,13 +41,13 @@ func TestFavoritesCRUD(t *testing.T) {
 
 	t.Cleanup(func() {
 		r := do(t, c, http.MethodDelete, fmt.Sprintf("%s/favorites/%d", path, created.ID), nil)
-		r.Body.Close()
+		_ = r.Body.Close()
 	})
 
 	// List — should include the new favorite
 	resp = do(t, c, http.MethodGet, path+"/favorites", nil)
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("list favorites: expected 200, got %d", resp.StatusCode)
 	}
 	var favs []struct {
@@ -72,7 +72,7 @@ func TestFavoritesCRUD(t *testing.T) {
 		"description": "Updated description",
 	})
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("update favorite: expected 200, got %d", resp.StatusCode)
 	}
 	var updated struct{ Description string `json:"description"` }
@@ -83,7 +83,7 @@ func TestFavoritesCRUD(t *testing.T) {
 
 	// Delete
 	resp = do(t, c, http.MethodDelete, fmt.Sprintf("%s/favorites/%d", path, created.ID), nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusNoContent {
 		t.Errorf("delete favorite: expected 204, got %d", resp.StatusCode)
 	}
@@ -102,23 +102,23 @@ func TestFavoritesExportImportRoundtrip(t *testing.T) {
 		"description": "Export test",
 	})
 	if resp.StatusCode != http.StatusCreated {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("create: %d", resp.StatusCode)
 	}
 	var created struct{ ID int64 `json:"id"` }
 	decodeJSON(t, resp, &created)
 	t.Cleanup(func() {
 		r := do(t, c, http.MethodDelete, fmt.Sprintf("%s/favorites/%d", path, created.ID), nil)
-		r.Body.Close()
+		_ = r.Body.Close()
 	})
 
 	// Export as INI.
 	resp = do(t, c, http.MethodGet, path+"/favorites/export", nil)
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("export: expected 200, got %d", resp.StatusCode)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	ct := resp.Header.Get("Content-Type")
 	if !strings.Contains(ct, "text/plain") {
 		t.Errorf("export: expected text/plain, got %q", ct)
@@ -143,7 +143,7 @@ func TestFavoritesImportPreviewAndImport(t *testing.T) {
 	resp := doRaw(t, c, http.MethodPost, path+"/favorites/import/preview",
 		"text/plain", []byte(ini), nil)
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("preview: expected 200, got %d", resp.StatusCode)
 	}
 	var preview struct {
@@ -160,7 +160,7 @@ func TestFavoritesImportPreviewAndImport(t *testing.T) {
 	resp = doRaw(t, c, http.MethodPost, path+"/favorites/import",
 		"text/plain", []byte(ini), nil)
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("import: expected 200, got %d", resp.StatusCode)
 	}
 	var result struct {
@@ -183,7 +183,7 @@ func TestFavoritesImportPreviewAndImport(t *testing.T) {
 		for _, f := range favs {
 			if f.NodeNumber == num {
 				r2 := do(t, c, http.MethodDelete, fmt.Sprintf("%s/favorites/%d", path, f.ID), nil)
-				r2.Body.Close()
+				_ = r2.Body.Close()
 			}
 		}
 	})
@@ -193,7 +193,7 @@ func TestViewerCanListFavorites(t *testing.T) {
 	c := viewerClient(t)
 	nid := seedNodeID(t)
 	resp := do(t, c, http.MethodGet, fmt.Sprintf("/api/nodes/%d/favorites", nid), nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("viewer list favorites: expected 200, got %d", resp.StatusCode)
 	}
@@ -205,7 +205,7 @@ func TestViewerCannotCreateFavorite(t *testing.T) {
 	resp := do(t, c, http.MethodPost, fmt.Sprintf("/api/nodes/%d/favorites", nid), map[string]any{
 		"node_number": "12345",
 	})
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusForbidden {
 		t.Errorf("viewer create favorite: expected 403, got %d", resp.StatusCode)
 	}

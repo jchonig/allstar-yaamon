@@ -16,7 +16,7 @@ func newTestDB(t *testing.T) *db.DB {
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}
-	t.Cleanup(func() { database.Close() })
+	t.Cleanup(func() { _ = database.Close() })
 	return database
 }
 
@@ -42,7 +42,7 @@ users:
 
 // TestLoadMissingEnv verifies that an unset env var is a fatal error.
 func TestLoadMissingEnv(t *testing.T) {
-	os.Unsetenv("DEFINITELY_UNSET_VAR_XYZ")
+	_ = os.Unsetenv("DEFINITELY_UNSET_VAR_XYZ")
 	content := `
 users:
   - username: admin
@@ -243,6 +243,6 @@ func writeTempYAML(t *testing.T, content string) string {
 	if _, err := f.WriteString(content); err != nil {
 		t.Fatalf("write temp file: %v", err)
 	}
-	f.Close()
+	_ = f.Close()
 	return f.Name()
 }

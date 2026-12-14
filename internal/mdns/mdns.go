@@ -38,7 +38,7 @@ func Resolve(ctx context.Context, host string) (net.IP, error) {
 	if err != nil {
 		return nil, fmt.Errorf("mdns: listen: %w", err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	deadline := time.Now().Add(mdnsTimeout)
 	if dl, ok := ctx.Deadline(); ok && dl.Before(deadline) {

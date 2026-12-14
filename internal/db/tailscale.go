@@ -61,7 +61,7 @@ func (db *DB) GetTailscaleLogins(ctx context.Context, userID int64) ([]string, e
 	if err != nil {
 		return nil, fmt.Errorf("get tailscale logins: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var logins []string
 	for rows.Next() {
 		var login string
@@ -80,7 +80,7 @@ func (db *DB) SetTailscaleLogins(ctx context.Context, userID int64, logins []str
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 
 	if _, err := tx.ExecContext(ctx,
 		`DELETE FROM tailscale_logins WHERE user_id = ?`, userID); err != nil {

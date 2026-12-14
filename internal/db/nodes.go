@@ -62,7 +62,7 @@ func (db *DB) ListNodes(ctx context.Context) ([]Node, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list nodes: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var nodes []Node
 	for rows.Next() {
 		n, err := scanNode(rows)
@@ -115,7 +115,7 @@ func (db *DB) ListNodeNumbers(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var nums []string
 	for rows.Next() {
 		var s string

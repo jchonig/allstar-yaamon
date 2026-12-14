@@ -73,7 +73,7 @@ func fetchCallook(ctx context.Context, callsign string) (Record, error) {
 	if err != nil {
 		return Record{}, err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 
 	var r callookResponse
 	if err := json.NewDecoder(res.Body).Decode(&r); err != nil {

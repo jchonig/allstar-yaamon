@@ -54,7 +54,9 @@ func TestSaveQRZRecord_Upsert(t *testing.T) {
 		t.Fatalf("LoadQRZCache: %v", err)
 	}
 	var result map[string]any
-	json.Unmarshal(got["W1AW"], &result)
+	if err := json.Unmarshal(got["W1AW"], &result); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
 	if result["first_name"] != "New" {
 		t.Errorf("expected updated first_name New, got %v", result["first_name"])
 	}

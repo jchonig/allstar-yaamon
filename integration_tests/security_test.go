@@ -35,7 +35,7 @@ func TestSecurity_PermissionEnforcement(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
 			resp := do(t, viewer, tc.method, tc.path, tc.body)
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			if resp.StatusCode != http.StatusForbidden {
 				t.Errorf("viewer %s %s: expected 403, got %d", tc.method, tc.path, resp.StatusCode)
 			}
@@ -51,7 +51,7 @@ func TestSecurity_UnauthenticatedBlocked(t *testing.T) {
 	for _, path := range protected {
 		t.Run(path, func(t *testing.T) {
 			resp := get(t, path)
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			if resp.StatusCode != http.StatusSeeOther {
 				t.Errorf("%s unauthenticated: expected 303, got %d", path, resp.StatusCode)
 			}
@@ -72,7 +72,7 @@ func TestSecurity_SessionCookieSameSiteStrict(t *testing.T) {
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("login: expected 303, got %d", resp.StatusCode)
 	}
@@ -108,7 +108,7 @@ func TestSecurity_CSRFOriginMismatchRejected(t *testing.T) {
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusForbidden {
 		t.Errorf("mismatched Origin: expected 403, got %d", resp.StatusCode)
 	}
@@ -126,7 +126,7 @@ func TestSecurity_CSRFNoOriginAllowed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	// Should get 401 (wrong password), not 403 (CSRF).
 	if resp.StatusCode == http.StatusForbidden {
 		t.Error("request without Origin header should not be rejected by CSRF check")
@@ -143,7 +143,7 @@ func TestSecurity_AMIPasswordInDBNotExposed(t *testing.T) {
 	c := adminClient(t)
 	resp := do(t, c, http.MethodGet, "/api/nodes", nil)
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("expected 200, got %d", resp.StatusCode)
 	}
 	// Decode as raw map to catch any field name for the password.
@@ -197,7 +197,7 @@ func TestSecurity_LoginRateLimit(t *testing.T) {
 	const maxFailures = 5
 	for i := 0; i < maxFailures; i++ {
 		resp := doLogin(fmt.Sprintf("wrong-attempt-%d", i))
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if resp.StatusCode != http.StatusUnauthorized {
 			t.Errorf("attempt %d: expected 401, got %d", i, resp.StatusCode)
 		}
@@ -205,7 +205,7 @@ func TestSecurity_LoginRateLimit(t *testing.T) {
 
 	// This attempt should be rate-limited.
 	resp := doLogin("wrong-rate-limited")
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusTooManyRequests {
 		t.Errorf("after %d failures: expected 429, got %d", maxFailures, resp.StatusCode)
 	}
@@ -246,7 +246,7 @@ func TestSecurity_NodeNumberValidation(t *testing.T) {
 				"enabled":     false,
 			}
 			resp := do(t, c, http.MethodPost, "/api/nodes", body)
-			defer resp.Body.Close()
+			defer func() { _ = resp.Body.Close() }()
 			if tc.wantOK {
 				if resp.StatusCode != http.StatusCreated {
 					t.Errorf("node_number=%q: expected 201, got %d", tc.nodeNumber, resp.StatusCode)
@@ -257,7 +257,7 @@ func TestSecurity_NodeNumberValidation(t *testing.T) {
 				decodeJSON(t, resp, &created)
 				if created.ID != 0 {
 					r := do(t, c, http.MethodDelete, fmt.Sprintf("/api/nodes/%d", created.ID), nil)
-					r.Body.Close()
+					_ = r.Body.Close()
 				}
 			} else {
 				if resp.StatusCode != http.StatusBadRequest {

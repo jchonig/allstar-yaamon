@@ -14,7 +14,7 @@ func TestDashboardWithNodeID(t *testing.T) {
 	nid := seedNodeID(t)
 
 	resp := do(t, c, http.MethodGet, fmt.Sprintf("/dashboard/%d", nid), nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("expected 200, got %d", resp.StatusCode)
 	}
@@ -29,7 +29,7 @@ func TestNodeStats(t *testing.T) {
 	nid := seedNodeID(t)
 
 	resp := do(t, c, http.MethodGet, fmt.Sprintf("/api/nodes/%d/stats", nid), nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("expected 200, got %d", resp.StatusCode)
 	}
@@ -46,7 +46,7 @@ func TestNodeTest(t *testing.T) {
 
 	resp := do(t, c, http.MethodPost, fmt.Sprintf("/api/nodes/%d/test", nid), nil)
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("expected 200, got %d", resp.StatusCode)
 	}
 	var result struct {
@@ -71,7 +71,7 @@ func TestConnectReturnsJSON(t *testing.T) {
 		"exclusive": false,
 	})
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("expected 200, got %d", resp.StatusCode)
 	}
 	var result struct {
@@ -95,7 +95,7 @@ func TestDisconnectReturnsJSON(t *testing.T) {
 		"permanent": false,
 	})
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("expected 200, got %d", resp.StatusCode)
 	}
 	var result struct {
@@ -115,7 +115,7 @@ func TestViewerCannotConnect(t *testing.T) {
 	resp := do(t, c, http.MethodPost, fmt.Sprintf("/api/nodes/%d/connect", nid), map[string]any{
 		"target": "12345",
 	})
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusForbidden {
 		t.Errorf("expected 403, got %d", resp.StatusCode)
 	}

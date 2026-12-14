@@ -55,10 +55,10 @@ func TestLookup_Success(t *testing.T) {
 		q := r.URL.Query()
 		if q.Get("username") != "" {
 			// auth request
-			w.Write([]byte(authXML))
+			_, _ = w.Write([]byte(authXML))
 			return
 		}
-		w.Write([]byte(successXML))
+		_, _ = w.Write([]byte(successXML))
 	}))
 	defer srv.Close()
 
@@ -85,7 +85,7 @@ func TestLookup_CacheHit(t *testing.T) {
 	calls := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		w.Write([]byte(authXML))
+		_, _ = w.Write([]byte(authXML))
 	}))
 	defer srv.Close()
 
@@ -108,10 +108,10 @@ func TestLookup_Error(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		if q.Get("username") != "" {
-			w.Write([]byte(authXML))
+			_, _ = w.Write([]byte(authXML))
 			return
 		}
-		w.Write([]byte(errorXML))
+		_, _ = w.Write([]byte(errorXML))
 	}))
 	defer srv.Close()
 
@@ -142,10 +142,10 @@ func TestLookup_PersistsRecord(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		if q.Get("username") != "" {
-			w.Write([]byte(authXML))
+			_, _ = w.Write([]byte(authXML))
 			return
 		}
-		w.Write([]byte(successXML))
+		_, _ = w.Write([]byte(successXML))
 	}))
 	defer srv.Close()
 

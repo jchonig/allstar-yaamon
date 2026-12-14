@@ -73,7 +73,7 @@ func (c *Client) Stop() {
 		close(c.quit)
 		c.mu.Lock()
 		if c.conn != nil {
-			c.conn.Close()
+			_ = c.conn.Close()
 		}
 		c.mu.Unlock()
 	})
@@ -230,7 +230,7 @@ func (c *Client) connect(ctx context.Context) error {
 
 	defer func() {
 		c.connected.Store(false)
-		conn.Close()
+		_ = conn.Close()
 		c.mu.Lock()
 		if c.conn == conn {
 			c.conn = nil
@@ -351,8 +351,8 @@ func TestConnection(host string, port int, user, pass string) error {
 	if err != nil {
 		return fmt.Errorf("connection refused: %w", err)
 	}
-	defer conn.Close()
-	conn.SetDeadline(time.Now().Add(5 * time.Second)) //nolint:errcheck
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
 
 	r := bufio.NewReader(conn)
 	if _, err := r.ReadString('\n'); err != nil {

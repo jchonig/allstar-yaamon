@@ -82,6 +82,13 @@ Runs:
 
 1. Whitespace check — trailing whitespace in staged files
 2. `go mod tidy` verification — ensures `go.mod` and `go.sum` are up to date
+3. Docs index check — `docs/` index pages match the files in `docs/`
+4. `make lint` — golangci-lint on all Go code, including the integration
+   tests (`.golangci.yml`), and markdownlint-cli2 on every Markdown file
+   (`.markdownlint-cli2.yaml`)
+
+Both linters run from pinned Docker images (`GOLANGCI_LINT_IMAGE`,
+`MARKDOWNLINT_IMAGE` in the `Makefile`), which Renovate keeps current.
 
 Install as a git hook:
 

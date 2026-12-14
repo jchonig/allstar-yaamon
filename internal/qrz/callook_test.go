@@ -33,7 +33,7 @@ func interceptCallook(t *testing.T, target string) {
 func TestLookupCallook_Success(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(callookValid))
+		_, _ = w.Write([]byte(callookValid))
 	}))
 	defer srv.Close()
 	interceptCallook(t, srv.URL)
@@ -56,7 +56,7 @@ func TestLookupCallook_Success(t *testing.T) {
 
 func TestLookupCallook_Invalid(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte(callookInvalid))
+		_, _ = w.Write([]byte(callookInvalid))
 	}))
 	defer srv.Close()
 	interceptCallook(t, srv.URL)
@@ -72,7 +72,7 @@ func TestLookupCallook_CacheHit(t *testing.T) {
 	calls := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		w.Write([]byte(callookValid))
+		_, _ = w.Write([]byte(callookValid))
 	}))
 	defer srv.Close()
 	interceptCallook(t, srv.URL)
@@ -91,7 +91,7 @@ func TestLookupCallook_CacheHit(t *testing.T) {
 
 func TestLookupCallook_PersistsRecord(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte(callookValid))
+		_, _ = w.Write([]byte(callookValid))
 	}))
 	defer srv.Close()
 	interceptCallook(t, srv.URL)

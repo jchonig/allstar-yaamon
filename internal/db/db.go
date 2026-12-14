@@ -29,13 +29,13 @@ func Open(path string) (*DB, error) {
 
 	// modernc.org/sqlite ignores DSN pragma params; enforce via PRAGMA statement.
 	if _, err := conn.ExecContext(context.Background(), "PRAGMA foreign_keys = ON"); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, fmt.Errorf("enable foreign keys: %w", err)
 	}
 
 	db := &DB{sql: conn, path: path}
 	if err := db.migrate(); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
 	return db, nil
@@ -111,17 +111,17 @@ func (db *DB) migrate() error {
 		}
 		if m.fn != nil {
 			if err := m.fn(ctx, tx); err != nil {
-				tx.Rollback()
+				_ = tx.Rollback()
 				return fmt.Errorf("migration %d: %w", m.version, err)
 			}
 		} else if m.sql != "" {
 			if _, err := tx.ExecContext(ctx, m.sql); err != nil {
-				tx.Rollback()
+				_ = tx.Rollback()
 				return fmt.Errorf("migration %d: %w", m.version, err)
 			}
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO schema_version (version) VALUES (?)`, m.version); err != nil {
-			tx.Rollback()
+			_ = tx.Rollback()
 			return fmt.Errorf("recording migration %d: %w", m.version, err)
 		}
 		if err := tx.Commit(); err != nil {

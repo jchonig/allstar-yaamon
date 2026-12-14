@@ -16,7 +16,7 @@ func openTestDB(t *testing.T) *db.DB {
 	if err != nil {
 		t.Fatalf("open test db: %v", err)
 	}
-	t.Cleanup(func() { database.Close() })
+	t.Cleanup(func() { _ = database.Close() })
 	return database
 }
 
@@ -127,7 +127,7 @@ func TestCreateAndRestore_Roundtrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open dest db: %v", err)
 	}
-	defer destDB.Close()
+	defer func() { _ = destDB.Close() }()
 
 	preRestorePath, err := Restore(ctx, destDB, "v1", data, RestoreOptions{})
 	if err != nil {
@@ -138,14 +138,14 @@ func TestCreateAndRestore_Roundtrip(t *testing.T) {
 	if _, err := os.Stat(preRestorePath); err != nil {
 		t.Errorf("pre-restore backup not found: %v", err)
 	}
-	t.Cleanup(func() { os.Remove(preRestorePath) })
+	t.Cleanup(func() { _ = os.Remove(preRestorePath) })
 
 	// Restored DB file must exist and be openable.
 	restoredDB, err := db.Open(destPath)
 	if err != nil {
 		t.Fatalf("open restored db: %v", err)
 	}
-	defer restoredDB.Close()
+	defer func() { _ = restoredDB.Close() }()
 
 	nodes, err := restoredDB.ListNodes(ctx)
 	if err != nil {
@@ -167,7 +167,7 @@ func TestCreateAndRestore_WithPassphrase(t *testing.T) {
 
 	destDir := t.TempDir()
 	destDB, _ := db.Open(filepath.Join(destDir, "restore.db"))
-	defer destDB.Close()
+	defer func() { _ = destDB.Close() }()
 
 	// Wrong passphrase must fail.
 	if _, err := Restore(ctx, destDB, "v1", data, RestoreOptions{Passphrase: "wrong"}); err == nil {
@@ -179,7 +179,7 @@ func TestCreateAndRestore_WithPassphrase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Restore with correct passphrase: %v", err)
 	}
-	os.Remove(preRestorePath)
+	_ = os.Remove(preRestorePath)
 }
 
 func TestSplitFile_ManifestContentsCount(t *testing.T) {

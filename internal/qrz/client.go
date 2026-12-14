@@ -218,7 +218,7 @@ func (c *Client) doGet(ctx context.Context, params url.Values) (*qrzResponse, er
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
 		return nil, err

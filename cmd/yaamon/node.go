@@ -47,16 +47,16 @@ var nodeListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		defer database.Close()
+		defer func() { _ = database.Close() }()
 
 		nodes, err := database.ListNodes(context.Background())
 		if err != nil {
 			return err
 		}
 		tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-		fmt.Fprintln(tw, "ID\tNAME\tNODE#\tAMI HOST\tPORT\tUSER\tENABLED")
+		_, _ = fmt.Fprintln(tw, "ID\tNAME\tNODE#\tAMI HOST\tPORT\tUSER\tENABLED")
 		for _, n := range nodes {
-			fmt.Fprintf(tw, "%d\t%s\t%s\t%s\t%d\t%s\t%v\n",
+			_, _ = fmt.Fprintf(tw, "%d\t%s\t%s\t%s\t%d\t%s\t%v\n",
 				n.ID, n.Name, n.NodeNumber, n.AMIHost, n.AMIPort, n.AMIUser, n.Enabled)
 		}
 		return tw.Flush()
@@ -72,7 +72,7 @@ var nodeAddCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		defer database.Close()
+		defer func() { _ = database.Close() }()
 
 		number, _ := cmd.Flags().GetString("number")
 		host, _ := cmd.Flags().GetString("ami-host")
@@ -107,7 +107,7 @@ var nodeEditCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		defer database.Close()
+		defer func() { _ = database.Close() }()
 
 		id, err := strconv.ParseInt(args[0], 10, 64)
 		if err != nil {
@@ -165,7 +165,7 @@ func setNodeEnabled(enabled bool) func(*cobra.Command, []string) error {
 		if err != nil {
 			return err
 		}
-		defer database.Close()
+		defer func() { _ = database.Close() }()
 
 		id, err := strconv.ParseInt(args[0], 10, 64)
 		if err != nil {
@@ -197,7 +197,7 @@ var nodeDeleteCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		defer database.Close()
+		defer func() { _ = database.Close() }()
 
 		id, err := strconv.ParseInt(args[0], 10, 64)
 		if err != nil {
@@ -228,7 +228,7 @@ var nodeTestCmd = &cobra.Command{
 		if err != nil {
 			return fmt.Errorf("database: %w", err)
 		}
-		defer database.Close()
+		defer func() { _ = database.Close() }()
 
 		id, err := strconv.ParseInt(args[0], 10, 64)
 		if err != nil {

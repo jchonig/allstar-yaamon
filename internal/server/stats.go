@@ -3,7 +3,9 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -518,7 +520,11 @@ func (s *Server) handleDisconnect(w http.ResponseWriter, r *http.Request) {
 		Target    string `json:"target"`
 		Permanent bool   `json:"permanent"` // use ilink 11 (disconnect permanent link)
 	}
-	json.NewDecoder(r.Body).Decode(&body) //nolint:errcheck — empty body is valid (disconnect all)
+	// An empty body is valid and means disconnect all.
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
+		http.Error(w, "invalid JSON body", http.StatusBadRequest)
+		return
+	}
 
 	var cmd string
 	if body.Target == "" {

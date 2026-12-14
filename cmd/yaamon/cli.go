@@ -97,7 +97,7 @@ func runApply(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return fmt.Errorf("database: %w", err)
 	}
-	defer database.Close()
+	defer func() { _ = database.Close() }()
 
 	opts := state.ApplyOptions{
 		DryRun:         applyDryRun,
@@ -130,7 +130,7 @@ func runServe(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return fmt.Errorf("database: %w", err)
 	}
-	defer database.Close()
+	defer func() { _ = database.Close() }()
 
 	srv, err := server.New(cfg, database, webFS)
 	if err != nil {
@@ -171,7 +171,7 @@ func runBackup(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return fmt.Errorf("database: %w", err)
 	}
-	defer database.Close()
+	defer func() { _ = database.Close() }()
 
 	data, manifest, err := backup.Create(context.Background(), database, server.Version, backup.CreateOptions{
 		Passphrase: backupPassphrase,
@@ -207,7 +207,7 @@ func runRestore(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return fmt.Errorf("database: %w", err)
 	}
-	defer database.Close()
+	defer func() { _ = database.Close() }()
 
 	preRestorePath, err := backup.Restore(context.Background(), database, server.Version, data, backup.RestoreOptions{
 		Passphrase: restorePassphrase,

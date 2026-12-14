@@ -46,7 +46,7 @@ func (db *DB) ListCredentials(ctx context.Context, userID int64) ([]Credential, 
 	if err != nil {
 		return nil, fmt.Errorf("list credentials: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var creds []Credential
 	for rows.Next() {
 		var c Credential

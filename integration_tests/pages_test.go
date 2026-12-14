@@ -18,7 +18,7 @@ func TestAdminPagesLoad(t *testing.T) {
 	for _, path := range pages {
 		t.Run(path, func(t *testing.T) {
 			resp := do(t, c, http.MethodGet, path, nil)
-			defer resp.Body.Close()
+			defer func() { _ = resp.Body.Close() }()
 			if resp.StatusCode != http.StatusOK {
 				t.Errorf("expected 200, got %d", resp.StatusCode)
 			}
@@ -33,7 +33,7 @@ func TestViewerCanAccessDashboard(t *testing.T) {
 	c := viewerClient(t)
 	nid := seedNodeID(t)
 	resp := do(t, c, http.MethodGet, fmt.Sprintf("/dashboard/%d", nid), nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("viewer /dashboard/%d: expected 200, got %d", nid, resp.StatusCode)
 	}
@@ -43,7 +43,7 @@ func TestDashboardOverviewSetsRedirectsToDashboard(t *testing.T) {
 	c := adminClient(t)
 	// /dashboard/overview should redirect back to /dashboard.
 	resp := do(t, c, http.MethodGet, "/dashboard/overview", nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusFound && resp.StatusCode != http.StatusSeeOther {
 		t.Errorf("/dashboard/overview: expected redirect, got %d", resp.StatusCode)
 	}
@@ -56,7 +56,7 @@ func TestDashboardOverviewSetsRedirectsToDashboard(t *testing.T) {
 func TestDashboardOverviewSetsCookie(t *testing.T) {
 	c := adminClient(t)
 	resp := do(t, c, http.MethodGet, "/dashboard/overview", nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var found bool
 	for _, ck := range resp.Cookies() {
@@ -76,7 +76,7 @@ func TestDashboardNodePageSetsCookie(t *testing.T) {
 	c := adminClient(t)
 	nid := seedNodeID(t)
 	resp := do(t, c, http.MethodGet, fmt.Sprintf("/dashboard/%d", nid), nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var found bool
 	for _, ck := range resp.Cookies() {
@@ -98,7 +98,7 @@ func TestStaticAssetsAccessible(t *testing.T) {
 	for _, path := range assets {
 		t.Run(path, func(t *testing.T) {
 			resp := get(t, path)
-			defer resp.Body.Close()
+			defer func() { _ = resp.Body.Close() }()
 			if resp.StatusCode != http.StatusOK {
 				t.Errorf("expected 200, got %d", resp.StatusCode)
 			}

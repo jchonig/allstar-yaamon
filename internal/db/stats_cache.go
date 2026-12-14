@@ -12,7 +12,7 @@ func (db *DB) LoadStatsCache(ctx context.Context) (map[string]json.RawMessage, e
 	if err != nil {
 		return nil, fmt.Errorf("load stats cache: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := make(map[string]json.RawMessage)
 	for rows.Next() {
 		var num, raw string
@@ -33,7 +33,7 @@ func (db *DB) SaveStatsCache(ctx context.Context, entries map[string]json.RawMes
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	for num, raw := range entries {
 		if _, err := tx.ExecContext(ctx,
 			`INSERT INTO stats_cache (node_number, stats_json, updated_at)

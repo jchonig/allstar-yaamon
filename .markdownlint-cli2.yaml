@@ -3,3 +3,6 @@
 config:
   MD013:
     tables: false
+
+# Skip files git ignores (node_modules, Playwright test output, ...).
+gitignore: true
