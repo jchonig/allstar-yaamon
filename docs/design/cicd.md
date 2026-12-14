@@ -15,7 +15,8 @@ entirely — GitHub marks the workflow as passed so docs-only PRs still
 merge cleanly.
 
 The path filter covers: `**/*.go`, `go.mod`, `go.sum`, `Dockerfile`,
-`Makefile`, `web/**`, `scripts/**`, `e2e/**`, `integration_tests/**`,
+`Dockerfile.release`, `.trivyignore`, `Makefile`, `web/**`,
+`scripts/**`, `e2e/**`, `integration_tests/**`,
 `.github/workflows/**`.
 
 Stages (in order):
@@ -29,6 +30,9 @@ Stages (in order):
 6. **GoReleaser snapshot** — build `.deb` packages without publishing
 7. **Deb integration tests** — install the `.deb` on Ubuntu 22.04 and
    run integration tests
+
+A separate **security scan** job runs `make scan` in parallel with the
+stages above; see [Security scanning](#security-scanning).
 
 ### `branch.yml` — Branch Image Builds
 
@@ -72,6 +76,36 @@ Triggers on `v*` tag pushes (e.g. `v1.2.3`).
    - `ghcr.io/jchonig/yaamon:<version>` (e.g. `v1.2.3`)
    - `ghcr.io/jchonig/yaamon:latest` (multi-arch manifest, skipped for
      pre-releases)
+
+### `scan.yml` — Weekly Security Scan
+
+Runs every Monday at 07:00 UTC (and on demand from the Actions tab)
+against `main`, so a vulnerability disclosed after a change merged is
+still found. It runs the same scans as CI, uploads the Trivy results to
+the repository's code scanning alerts (Security tab), and fails the run
+if any scan finds something.
+
+GitHub disables scheduled workflows after 60 days without repository
+activity, so a `keepalive` job re-enables the workflow on each
+scheduled run.
+
+## Security scanning
+
+`make scan` runs three scanners from pinned versions that Renovate
+keeps current (`GOVULNCHECK_VERSION` and `TRIVY_IMAGE` in the
+`Makefile`):
+
+| Target | Tool | Fails on |
+| --- | --- | --- |
+| `make vulncheck` | govulncheck | a known Go vulnerability in code YAAMon calls |
+| `make scan-config` | Trivy `fs` | a Dockerfile misconfiguration or a committed secret |
+| `make scan-image` | Trivy `image` | a fixable HIGH or CRITICAL vulnerability in the image |
+
+Findings accepted on purpose go in `.trivyignore`, each with a reason.
+
+Dependency vulnerabilities are also fixed automatically: Renovate reads
+the repository's Dependabot alerts and the OSV database and opens a
+security pull request as soon as a fixed version exists (see below).
 
 ## Dependency updates
 

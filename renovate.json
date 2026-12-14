@@ -47,14 +47,26 @@
     },
     {
       "customType": "regex",
-      "description": "Linter images in the Makefile",
+      "description": "Linter and scanner images in the Makefile",
       "managerFilePatterns": [
         "/^Makefile$/"
       ],
       "matchStrings": [
-        "(?:GOLANGCI_LINT|MARKDOWNLINT)_IMAGE\\s*:=\\s*(?<depName>[^:\\s]+):(?<currentValue>\\S+)"
+        "(?:GOLANGCI_LINT|MARKDOWNLINT|TRIVY)_IMAGE\\s*:=\\s*(?<depName>[^:\\s]+):(?<currentValue>\\S+)"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "govulncheck version in the Makefile",
+      "managerFilePatterns": [
+        "/^Makefile$/"
+      ],
+      "matchStrings": [
+        "GOVULNCHECK_VERSION\\s*:=\\s*(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "golang.org/x/vuln",
+      "datasourceTemplate": "go"
     }
   ],
   "packageRules": [

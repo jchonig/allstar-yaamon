@@ -7,6 +7,8 @@ on:
       - 'go.mod'
       - 'go.sum'
       - 'Dockerfile'
+      - 'Dockerfile.release'
+      - '.trivyignore'
       - 'Makefile'
       - 'web/**'
       - 'scripts/**'
@@ -20,6 +22,8 @@ on:
       - 'go.mod'
       - 'go.sum'
       - 'Dockerfile'
+      - 'Dockerfile.release'
+      - '.trivyignore'
       - 'Makefile'
       - 'web/**'
       - 'scripts/**'
@@ -37,6 +41,16 @@ jobs:
         run: make check
       - name: Unit tests
         run: make test-unit
+
+  # Security scans: govulncheck, Trivy config/secret scan, and a Trivy
+  # scan of the built image for fixable HIGH/CRITICAL vulnerabilities.
+  # scan.yml repeats these weekly and reports to code scanning.
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Security scans
+        run: make scan
 
   # Verify the Docker image builds for both target architectures.
   docker:

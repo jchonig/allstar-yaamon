@@ -1,0 +1,6 @@
+# Trivy findings accepted on purpose. Give every entry a reason.
+
+# DS-0002: no USER line in Dockerfile / Dockerfile.release. The
+# entrypoint starts as root only to apply PUID/PGID, then drops to that
+# user with su-exec; `make test-puid` checks it.
+DS-0002

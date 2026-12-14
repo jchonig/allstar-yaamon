@@ -26,6 +26,19 @@ PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v1.66.0-jammy
 GOLANGCI_LINT_IMAGE := golangci/golangci-lint:v2.16.0
 MARKDOWNLINT_IMAGE  := davidanson/markdownlint-cli2:v0.24.2
 
+# Security scanners, pinned like the linters. TRIVY_CACHE keeps Trivy's
+# vulnerability database between runs; TRIVY_ARGS adds options such as
+# `--format sarif --output trivy.sarif` (CI uses it for code scanning).
+GOVULNCHECK_VERSION := v1.11.0
+TRIVY_IMAGE         := aquasec/trivy:0.77.0
+TRIVY_CACHE         ?= $(HOME)/.cache/trivy
+TRIVY_ARGS          ?=
+TRIVY := docker run --rm \
+  -v "$(CURDIR):/src" \
+  -v "$(TRIVY_CACHE):/root/.cache/trivy" \
+  -w /src \
+  $(TRIVY_IMAGE)
+
 # Coverage: raw data goes under COVER_DIR; `make coverage-all` fails when
 # the combined unit + integration total drops below COVERAGE_MIN percent.
 # It runs the integration suite on a fresh database (not test/data), so
@@ -47,6 +60,7 @@ TEST_ADMIN_PASSWORD  := testpassword
 TEST_VIEWER_PASSWORD := viewerpassword
 
 .PHONY: all build build-multi test test-unit coverage coverage-all lint lint-go lint-md deps check \
+        scan vulncheck scan-config scan-image \
         check-whitespace check-tidy check-docs-index docs-index compile run stop logs watch \
         test-integration test-integration-basepath test-integration-basepath-fresh test-puid e2e e2e-dev snapshot \
         test-deb-integration test-deb \
@@ -105,6 +119,28 @@ lint-go:
 ## Lint every Markdown file (configured in .markdownlint-cli2.yaml).
 lint-md:
 	docker run --rm -v "$(CURDIR):/workdir" $(MARKDOWNLINT_IMAGE) "**/*.md"
+
+## Run all security scans: Go vulnerabilities, config files, and the image.
+scan: vulncheck scan-config scan-image
+
+## Report known vulnerabilities in code paths YAAMon actually calls.
+vulncheck:
+	$(DOCKER_GO) go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
+
+## Scan Dockerfiles and the tree for misconfigurations and leaked secrets.
+## Accepted findings are listed, with reasons, in .trivyignore.
+scan-config:
+	$(TRIVY) fs --quiet --exit-code 1 --scanners misconfig,secret \
+	  --skip-dirs e2e/node_modules --skip-dirs test/data $(TRIVY_ARGS) .
+
+## Scan the built image for fixable HIGH and CRITICAL vulnerabilities in
+## Alpine packages and the yaamon binary.
+scan-image: build
+	docker save $(BUILD_TAG) -o .trivy-image.tar
+	$(TRIVY) image --quiet --exit-code 1 --scanners vuln \
+	  --severity HIGH,CRITICAL --ignore-unfixed \
+	  --input .trivy-image.tar $(TRIVY_ARGS); \
+	  status=$$?; rm -f .trivy-image.tar; exit $$status
 
 ## Tidy and verify go.mod/go.sum inside Docker.
 deps:
