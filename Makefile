@@ -20,7 +20,7 @@ DOCKER_GO := docker run --rm \
   -w /src \
   $(BUILDER)
 
-PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v1.60.0-jammy
+PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v1.66.0-jammy
 
 # Linter images, pinned so local runs, the pre-commit hook and CI agree.
 GOLANGCI_LINT_IMAGE := golangci/golangci-lint:v2.16.0
