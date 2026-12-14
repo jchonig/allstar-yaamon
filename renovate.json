@@ -45,12 +45,13 @@
   ],
   "packageRules": [
     {
-      "description": "The Playwright image must match @playwright/test",
+      "description": "The Playwright image must match @playwright/test; bump the npm range so both move together",
       "matchPackageNames": [
         "@playwright/test",
         "mcr.microsoft.com/playwright"
       ],
-      "groupName": "Playwright"
+      "groupName": "Playwright",
+      "rangeStrategy": "bump"
     },
     {
       "description": "Update the Go toolchain everywhere at once",
