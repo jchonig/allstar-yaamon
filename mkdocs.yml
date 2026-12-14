@@ -57,6 +57,7 @@ nav:
     - docker-compose: installation/docker-compose.md
     - Building from Source: installation/building.md
     - Migration: installation/migration.md
+    - Upgrade Notes: installation/upgrading.md
   - Configuration:
     - Overview: configuration/README.md
     - AMI: configuration/ami.md
