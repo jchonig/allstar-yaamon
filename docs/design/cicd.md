@@ -86,11 +86,25 @@ requests for:
   `PLAYWRIGHT_IMAGE` in the `Makefile`, grouped into one pull request
   because the image's browsers must match the package version.
 - The `alpine` base images in `Dockerfile` and `Dockerfile.release`.
-- GitHub Actions versions.
+- `golang.org/x/*` modules, grouped into one pull request.
+- GitHub Actions versions, with minor and patch updates grouped into
+  one pull request.
 
 Docker images and Actions are pinned by digest. Each pull request runs
 `ci.yml`. Renovate skips the `test/` directory, so the Ubuntu 22.04
 image used by the deb integration tests is changed by hand.
+
+Routine updates are opened on Monday mornings (UTC), together with a
+weekly lock file refresh. Minor, patch and digest updates merge
+themselves once CI passes; major updates, the Go toolchain and
+Playwright (whose e2e tests CI does not run) wait for a manual merge.
+The [Dependency Dashboard](https://github.com/jchonig/allstar-yaamon/issues/48)
+lists everything pending.
+
+Security fixes skip the schedule. Renovate reads the repository's
+Dependabot alerts and the [OSV](https://osv.dev) database, opens a pull
+request labelled `security` as soon as a fixed version exists, and
+merges it once CI passes.
 
 ## GoReleaser configuration
 
