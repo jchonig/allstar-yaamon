@@ -19,7 +19,7 @@ func TestFetchParsesAPIResponse(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		// Matches the real stats.allstarlink.org/api/stats/{node} shape.
-		w.Write([]byte(`{
+		_, _ = w.Write([]byte(`{
 			"node": {
 				"callsign": "W1AW",
 				"access_webtransceiver": "1",
@@ -81,7 +81,7 @@ func TestFetchHandlesHTTPError(t *testing.T) {
 func TestFetchHandlesEmptyLinks(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{
+		_, _ = w.Write([]byte(`{
 			"node": {"callsign": "N0CALL", "access_webtransceiver": "0", "node_frequency": ""},
 			"stats": {"data": {"keyed": false, "totaltxtime": "0", "totalkeyups": "0", "links": []}}
 		}`))
@@ -103,7 +103,7 @@ func TestFetchHandlesEmptyLinks(t *testing.T) {
 func TestFetchNodeNumberPreserved(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"node": {}, "stats": {"data": {}}}`))
+		_, _ = w.Write([]byte(`{"node": {}, "stats": {"data": {}}}`))
 	}))
 	defer srv.Close()
 
@@ -116,7 +116,7 @@ func TestFetchNodeNumberPreserved(t *testing.T) {
 func TestFetchStringEncodedNumbers(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{
+		_, _ = w.Write([]byte(`{
 			"node": {"callsign": "W6XYZ", "access_webtransceiver": "0", "node_frequency": ""},
 			"stats": {"data": {"totaltxtime": "9999", "totalkeyups": "42", "links": []}}
 		}`))
@@ -141,7 +141,7 @@ func TestFetchBulkParsesAllNodes(t *testing.T) {
 			t.Errorf("unexpected path %q, want /api/stats/", r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{
+		_, _ = w.Write([]byte(`{
 			"11111": {
 				"node": {"callsign": "W1AW", "access_webtransceiver": "1", "node_frequency": "ARRL HQ"},
 				"stats": {"data": {"keyed": true, "totaltxtime": "10", "totalkeyups": "3", "links": ["22222"]}}
@@ -203,7 +203,7 @@ func TestFetchBulkHTTPError(t *testing.T) {
 func TestFetchBulkConsistentTimestamp(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{
+		_, _ = w.Write([]byte(`{
 			"11111": {"node": {}, "stats": {"data": {}}},
 			"22222": {"node": {}, "stats": {"data": {}}}
 		}`))

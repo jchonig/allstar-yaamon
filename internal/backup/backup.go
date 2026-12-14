@@ -89,8 +89,8 @@ func Create(ctx context.Context, database *db.DB, appVersion string, opts Create
 		return nil, nil, fmt.Errorf("temp file: %w", err)
 	}
 	tmpPath := tmp.Name()
-	tmp.Close()
-	defer os.Remove(tmpPath)
+	_ = tmp.Close()
+	defer func() { _ = os.Remove(tmpPath) }()
 
 	if err := database.Snapshot(ctx, tmpPath); err != nil {
 		return nil, nil, fmt.Errorf("snapshot: %w", err)
@@ -195,14 +195,17 @@ func Restore(ctx context.Context, database *db.DB, appVersion string, data []byt
 	}
 	restorePath := tmpRestore.Name()
 	if _, err := tmpRestore.Write(dbBytes); err != nil {
-		tmpRestore.Close()
-		os.Remove(restorePath)
+		_ = tmpRestore.Close()
+		_ = os.Remove(restorePath)
 		return preRestorePath, fmt.Errorf("write restore file: %w", err)
 	}
-	tmpRestore.Close()
+	if err := tmpRestore.Close(); err != nil {
+		_ = os.Remove(restorePath)
+		return preRestorePath, fmt.Errorf("close restore file: %w", err)
+	}
 
 	if err := os.Rename(restorePath, dbPath); err != nil {
-		os.Remove(restorePath)
+		_ = os.Remove(restorePath)
 		return preRestorePath, fmt.Errorf("replace database: %w", err)
 	}
 
@@ -280,7 +283,7 @@ func extractDBFromTarGz(data []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer gz.Close()
+	defer func() { _ = gz.Close() }()
 	tr := tar.NewReader(gz)
 	for {
 		hdr, err := tr.Next()

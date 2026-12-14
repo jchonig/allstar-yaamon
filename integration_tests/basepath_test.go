@@ -62,11 +62,11 @@ func waitForBPServer(t *testing.T) {
 	for time.Now().Before(deadline) {
 		resp, err := http.Get(basepathURL + "/health")
 		if err == nil && resp.StatusCode == http.StatusOK {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			return
 		}
 		if resp != nil {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
@@ -80,11 +80,11 @@ func waitForBPFreshServer(t *testing.T) {
 	for time.Now().Before(deadline) {
 		resp, err := http.Get(basepathFreshURL + "/health")
 		if err == nil && resp.StatusCode == http.StatusOK {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			return
 		}
 		if resp != nil {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
@@ -108,7 +108,7 @@ func loginBP(t *testing.T, username, password string) *http.Client {
 	if err != nil {
 		t.Fatalf("loginBP POST: %v", err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("loginBP %q: expected 303, got %d", username, resp.StatusCode)
 	}
@@ -124,7 +124,7 @@ func TestBasePath_Health(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET /health: %v", err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("/health: expected 200, got %d", resp.StatusCode)
 	}
@@ -142,7 +142,7 @@ func TestBasePath_HealthNotUnderBasePath(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET %s/health: %v", basePath, err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	// Expect non-200 — health is not mounted under base_path.
 	if resp.StatusCode == http.StatusOK {
 		t.Errorf("%s/health: expected non-200 (should not be served under base_path), got 200", basePath)
@@ -158,7 +158,7 @@ func TestBasePath_LoginPageServed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET %s/login: %v", basePath, err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("%s/login: expected 200, got %d", basePath, resp.StatusCode)
 	}
@@ -186,7 +186,7 @@ func TestBasePath_StaticAssets(t *testing.T) {
 			t.Fatalf("GET %s%s: %v", basePath, tc.path, err)
 		}
 		body, _ := io.ReadAll(resp.Body)
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if resp.StatusCode != http.StatusOK {
 			t.Errorf("%s%s: expected 200, got %d", basePath, tc.path, resp.StatusCode)
 			continue
@@ -214,7 +214,7 @@ func TestBasePath_StaticAssetsNotAtRoot(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GET %s: %v", path, err)
 		}
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if resp.StatusCode == http.StatusOK {
 			t.Errorf("%s: expected non-200 (should only be served under %s), got 200", path, basePath)
 		}
@@ -241,7 +241,7 @@ func TestBasePath_LoginRedirectsToDashboard(t *testing.T) {
 	if err != nil {
 		t.Fatalf("POST %s/login: %v", basePath, err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("login: expected 303, got %d", resp.StatusCode)
 	}
@@ -261,7 +261,7 @@ func TestBasePath_LogoutRedirectsToLogin(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET %s/logout: %v", basePath, err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("logout: expected 303, got %d", resp.StatusCode)
 	}
@@ -287,7 +287,7 @@ func TestBasePath_APIRequiresAuth(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GET %s%s: %v", basePath, path, err)
 		}
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if resp.StatusCode == http.StatusOK {
 			t.Errorf("%s%s: expected non-200 for unauthenticated request, got 200", basePath, path)
 		}
@@ -321,13 +321,13 @@ func TestBasePath_AuthenticatedAPI(t *testing.T) {
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 
 	resp, err = client.Get(bpURL("/api/nodes"))
 	if err != nil {
 		t.Fatalf("GET %s/api/nodes: %v", basePath, err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("%s/api/nodes: expected 200 for authenticated request, got %d", basePath, resp.StatusCode)
 	}
@@ -343,7 +343,7 @@ func TestBasePath_DashboardServesPage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET %s/dashboard: %v", basePath, err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	// May redirect to a specific node or show the dashboard — either is fine.
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusFound {
 		t.Errorf("%s/dashboard: expected 200 or 302, got %d", basePath, resp.StatusCode)
@@ -369,7 +369,7 @@ func TestBasePath_SetupRedirectsWhenUsersExist(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET %s/setup: %v", basePath, err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusFound {
 		t.Fatalf("%s/setup: expected 302, got %d", basePath, resp.StatusCode)
 	}
@@ -389,7 +389,7 @@ func TestBasePath_RootNotFound(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GET %s: %v", path, err)
 		}
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if resp.StatusCode == http.StatusOK {
 			t.Errorf("%s: expected non-200 (should only be served under %s), got 200", path, basePath)
 		}
@@ -427,7 +427,7 @@ func TestBasePath_SSEEndpointReachable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET %s: %v", sseURL, err)
 	}
-	sseResp.Body.Close()
+	_ = sseResp.Body.Close()
 	if sseResp.StatusCode == http.StatusNotFound {
 		t.Errorf("%s: SSE endpoint returned 404 — route not registered under base_path", sseURL)
 	}
@@ -451,7 +451,7 @@ func TestBasePathFresh_SetupPageRendered(t *testing.T) {
 		t.Fatalf("GET %s/setup: %v", basePath, err)
 	}
 	body, _ := io.ReadAll(resp.Body)
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("%s/setup (no users): expected 200, got %d — possible redirect loop", basePath, resp.StatusCode)
 	}
@@ -473,7 +473,7 @@ func TestBasePathFresh_RootRedirectsToSetup(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GET %s/: %v", basePath, err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusFound {
 		t.Fatalf("%s/ (no users): expected 302, got %d", basePath, resp.StatusCode)
 	}
@@ -496,7 +496,7 @@ func TestBasePathFresh_StaticAssetsBeforeSetup(t *testing.T) {
 			t.Fatalf("GET %s%s: %v", basePath, asset, err)
 		}
 		body, _ := io.ReadAll(resp.Body)
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if resp.StatusCode != http.StatusOK {
 			t.Errorf("%s%s (no users): expected 200, got %d", basePath, asset, resp.StatusCode)
 		}

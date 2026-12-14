@@ -13,7 +13,7 @@ func TestNodesListContainsSeeded(t *testing.T) {
 	c := adminClient(t)
 	resp := do(t, c, http.MethodGet, "/api/nodes", nil)
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("expected 200, got %d", resp.StatusCode)
 	}
 	var nodes []struct {
@@ -45,7 +45,7 @@ func TestNodesCRUD(t *testing.T) {
 		"enabled":     false,
 	})
 	if resp.StatusCode != http.StatusCreated {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("create node: expected 201, got %d", resp.StatusCode)
 	}
 	var created struct {
@@ -64,7 +64,7 @@ func TestNodesCRUD(t *testing.T) {
 	// Clean up at the end regardless of test outcome.
 	t.Cleanup(func() {
 		r := do(t, c, http.MethodDelete, fmt.Sprintf("/api/nodes/%d", created.ID), nil)
-		r.Body.Close()
+		_ = r.Body.Close()
 	})
 
 	// Update
@@ -72,7 +72,7 @@ func TestNodesCRUD(t *testing.T) {
 		"name": fmt.Sprintf("Updated Node %s", num),
 	})
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("update node: expected 200, got %d", resp.StatusCode)
 	}
 	var updated struct{ Name string `json:"name"` }
@@ -83,7 +83,7 @@ func TestNodesCRUD(t *testing.T) {
 
 	// Delete
 	resp = do(t, c, http.MethodDelete, fmt.Sprintf("/api/nodes/%d", created.ID), nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusNoContent {
 		t.Errorf("delete node: expected 204, got %d", resp.StatusCode)
 	}
@@ -94,7 +94,7 @@ func TestNodeCreateRequiresNameAndNumber(t *testing.T) {
 	resp := do(t, c, http.MethodPost, "/api/nodes", map[string]any{
 		"name": "Missing Number",
 	})
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Errorf("expected 400, got %d", resp.StatusCode)
 	}
@@ -111,7 +111,7 @@ func TestNodeCreateDefaultsAMIUser(t *testing.T) {
 		"ami_pass": "pass",
 		"enabled":  false,
 	})
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusCreated {
 		t.Errorf("create without ami_user: expected 201, got %d", resp.StatusCode)
 	}
@@ -141,14 +141,14 @@ func TestNodeUpdatePreservesAMIUser(t *testing.T) {
 		"enabled":     false,
 	})
 	if resp.StatusCode != http.StatusCreated {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("create: expected 201, got %d", resp.StatusCode)
 	}
 	var created struct{ ID int64 `json:"id"` }
 	decodeJSON(t, resp, &created)
 	t.Cleanup(func() {
 		r := do(t, c, http.MethodDelete, fmt.Sprintf("/api/nodes/%d", created.ID), nil)
-		r.Body.Close()
+		_ = r.Body.Close()
 	})
 
 	// Update with only the name — ami_user should be preserved.
@@ -156,10 +156,10 @@ func TestNodeUpdatePreservesAMIUser(t *testing.T) {
 		"name": "AMI User Preserve Test Updated",
 	})
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("update: expected 200, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 
 	// Fetch the secret to confirm ami_user is still in the DB via the node list.
 	resp = do(t, c, http.MethodGet, "/api/nodes", nil)
@@ -193,19 +193,19 @@ func TestNodeSecretReturnsPassword(t *testing.T) {
 		"enabled":     false,
 	})
 	if resp.StatusCode != http.StatusCreated {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("create: expected 201, got %d", resp.StatusCode)
 	}
 	var created struct{ ID int64 `json:"id"` }
 	decodeJSON(t, resp, &created)
 	t.Cleanup(func() {
 		r := do(t, c, http.MethodDelete, fmt.Sprintf("/api/nodes/%d", created.ID), nil)
-		r.Body.Close()
+		_ = r.Body.Close()
 	})
 
 	resp = do(t, c, http.MethodGet, fmt.Sprintf("/api/nodes/%d/secret", created.ID), nil)
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("secret: expected 200, got %d", resp.StatusCode)
 	}
 	var result struct{ Secret string `json:"secret"` }
@@ -219,7 +219,7 @@ func TestNodeSecretRequiresAdmin(t *testing.T) {
 	c := viewerClient(t)
 	nid := seedNodeID(t)
 	resp := do(t, c, http.MethodGet, fmt.Sprintf("/api/nodes/%d/secret", nid), nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusForbidden {
 		t.Errorf("viewer accessing /secret: expected 403, got %d", resp.StatusCode)
 	}
@@ -232,7 +232,7 @@ func TestConnectionsEndpointReturnsJSON(t *testing.T) {
 	// Request connections for a node number — may not be in cache, but must return valid JSON.
 	resp := do(t, c, http.MethodGet, fmt.Sprintf("/api/nodes/%d/connections/99999", nid), nil)
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("expected 200, got %d", resp.StatusCode)
 	}
 	var result struct {
@@ -258,7 +258,7 @@ func TestConnectionsEndpointReturnsJSON(t *testing.T) {
 func TestNodeDeleteNotFound(t *testing.T) {
 	c := adminClient(t)
 	resp := do(t, c, http.MethodDelete, "/api/nodes/999999999", nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode == http.StatusOK {
 		t.Error("deleting nonexistent node should not return 200")
 	}
@@ -281,7 +281,7 @@ func TestNodeDescriptionAndLocation(t *testing.T) {
 		"location":    "Testville, TS",
 	})
 	if resp.StatusCode != http.StatusCreated {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("create: expected 201, got %d", resp.StatusCode)
 	}
 	var created struct {
@@ -292,7 +292,7 @@ func TestNodeDescriptionAndLocation(t *testing.T) {
 	decodeJSON(t, resp, &created)
 	t.Cleanup(func() {
 		r := do(t, c, http.MethodDelete, fmt.Sprintf("/api/nodes/%d", created.ID), nil)
-		r.Body.Close()
+		_ = r.Body.Close()
 	})
 
 	if created.Description != "146.520 MHz" {
@@ -332,7 +332,7 @@ func TestNodeDescriptionAndLocation(t *testing.T) {
 		"location":    "Updated loc",
 	})
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("update: expected 200, got %d", resp.StatusCode)
 	}
 	var updated struct {
@@ -362,7 +362,7 @@ func TestNodeDescriptionDefaultsEmpty(t *testing.T) {
 		"enabled":     false,
 	})
 	if resp.StatusCode != http.StatusCreated {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("create: expected 201, got %d", resp.StatusCode)
 	}
 	var created struct {
@@ -373,7 +373,7 @@ func TestNodeDescriptionDefaultsEmpty(t *testing.T) {
 	decodeJSON(t, resp, &created)
 	t.Cleanup(func() {
 		r := do(t, c, http.MethodDelete, fmt.Sprintf("/api/nodes/%d", created.ID), nil)
-		r.Body.Close()
+		_ = r.Body.Close()
 	})
 
 	if created.Description != "" {

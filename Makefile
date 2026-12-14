@@ -22,6 +22,10 @@ DOCKER_GO := docker run --rm \
 
 PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v1.60.0-jammy
 
+# Linter images, pinned so local runs, the pre-commit hook and CI agree.
+GOLANGCI_LINT_IMAGE := golangci/golangci-lint:v2.16.0
+MARKDOWNLINT_IMAGE  := davidanson/markdownlint-cli2:v0.24.2
+
 # Coverage: raw data goes under COVER_DIR; `make coverage-all` fails when
 # the combined unit + integration total drops below COVERAGE_MIN percent.
 # It runs the integration suite on a fresh database (not test/data), so
@@ -42,7 +46,7 @@ TEST_SUT             := yaamon-sut
 TEST_ADMIN_PASSWORD  := testpassword
 TEST_VIEWER_PASSWORD := viewerpassword
 
-.PHONY: all build build-multi test test-unit coverage coverage-all lint deps check \
+.PHONY: all build build-multi test test-unit coverage coverage-all lint lint-go lint-md deps check \
         check-whitespace check-tidy check-docs-index docs-index compile run stop logs watch \
         test-integration test-integration-basepath test-integration-basepath-fresh test-puid e2e e2e-dev snapshot \
         test-deb-integration test-deb \
@@ -87,13 +91,20 @@ coverage-all:
 	$(MAKE) test-integration TEST_IMAGE=yaamon:cover TEST_COVER=$(COVER_DIR)/integration TEST_DATA=$(COVER_DIR)/data
 	$(DOCKER_GO) scripts/coverage-report.sh $(COVER_DIR)/unit,$(COVER_DIR)/integration $(COVERAGE_MIN)
 
-## Run linter inside Docker.
-lint:
+## Run all linters inside Docker: Go code and Markdown.
+lint: lint-go lint-md
+
+## Lint Go code (configured in .golangci.yml), integration tests included.
+lint-go:
 	docker run --rm \
 	  -v "$(CURDIR):/src" \
 	  -v "$(GOMODCACHE):/go/pkg/mod" \
 	  -w /src \
-	  golangci/golangci-lint:latest golangci-lint run ./...
+	  $(GOLANGCI_LINT_IMAGE) golangci-lint run ./...
+
+## Lint every Markdown file (configured in .markdownlint-cli2.yaml).
+lint-md:
+	docker run --rm -v "$(CURDIR):/workdir" $(MARKDOWNLINT_IMAGE) "**/*.md"
 
 ## Tidy and verify go.mod/go.sum inside Docker.
 deps:
@@ -125,8 +136,8 @@ check-docs-index:
 	fi
 	@echo "docs/README.md OK."
 
-## Run all pre-commit checks: whitespace, module tidy, and docs index.
-check: check-whitespace check-tidy check-docs-index
+## Run all pre-commit checks: whitespace, module tidy, docs index, and lint.
+check: check-whitespace check-tidy check-docs-index lint
 
 ## Install git pre-commit hook that runs 'make check' before every commit.
 install-hooks:

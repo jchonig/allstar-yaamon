@@ -203,7 +203,7 @@ func (s *Server) handleAPIPasskeysLoginBegin(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(options)
+	_ = json.NewEncoder(w).Encode(options)
 }
 
 func (s *Server) handleAPIPasskeysLoginFinish(w http.ResponseWriter, r *http.Request) {
@@ -258,7 +258,7 @@ func (s *Server) handleAPIPasskeysLoginFinish(w http.ResponseWriter, r *http.Req
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"redirect": s.url("/")})
+	_ = json.NewEncoder(w).Encode(map[string]string{"redirect": s.url("/")})
 }
 
 // --- Protected: Registration ---
@@ -294,7 +294,7 @@ func (s *Server) handleAPIPasskeysRegisterBegin(w http.ResponseWriter, r *http.R
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(options)
+	_ = json.NewEncoder(w).Encode(options)
 }
 
 func (s *Server) handleAPIPasskeysRegisterFinish(w http.ResponseWriter, r *http.Request) {
@@ -340,7 +340,7 @@ func (s *Server) handleAPIPasskeysRegisterFinish(w http.ResponseWriter, r *http.
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{
+	_ = json.NewEncoder(w).Encode(map[string]any{
 		"id":         cred.ID,
 		"name":       cred.Name,
 		"created_at": cred.CreatedAt,
@@ -367,7 +367,7 @@ func (s *Server) handleAPIListPasskeys(w http.ResponseWriter, r *http.Request) {
 		out[i] = row{c.ID, c.Name, c.CreatedAt, c.LastUsedAt}
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(out)
+	_ = json.NewEncoder(w).Encode(out)
 }
 
 func (s *Server) handleAPIRenamePasskey(w http.ResponseWriter, r *http.Request) {

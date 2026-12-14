@@ -108,7 +108,7 @@ func parseLabel(label string) (callsign, description string) {
 
 func isAlphanumeric(s string) bool {
 	for _, c := range s {
-		if !((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+		if (c < 'A' || c > 'Z') && (c < 'a' || c > 'z') && (c < '0' || c > '9') {
 			return false
 		}
 	}

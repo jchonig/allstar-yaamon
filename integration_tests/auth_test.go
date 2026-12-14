@@ -10,7 +10,7 @@ import (
 
 func TestHealth(t *testing.T) {
 	resp := get(t, "/health")
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200, got %d", resp.StatusCode)
 	}
@@ -25,7 +25,7 @@ func TestRootRedirect(t *testing.T) {
 	// Authenticated GET / should redirect to /dashboard (302 Found).
 	c := adminClient(t)
 	resp := do(t, c, http.MethodGet, "/", nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusFound {
 		t.Fatalf("expected 302, got %d", resp.StatusCode)
 	}
@@ -36,7 +36,7 @@ func TestRootRedirect(t *testing.T) {
 
 func TestLoginPageLoads(t *testing.T) {
 	resp := get(t, "/login")
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200, got %d", resp.StatusCode)
 	}
@@ -46,7 +46,7 @@ func TestLoginSuccess(t *testing.T) {
 	c := adminClient(t) // panics via t.Fatalf if login fails
 	// Verify the session works — health endpoint (no redirect) should return 200.
 	resp := do(t, c, http.MethodGet, "/health", nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("expected 200 after login, got %d", resp.StatusCode)
 	}
@@ -63,7 +63,7 @@ func TestLoginWrongPassword(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Errorf("expected 401, got %d", resp.StatusCode)
 	}
@@ -80,7 +80,7 @@ func TestLoginUnknownUser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Errorf("expected 401, got %d", resp.StatusCode)
 	}
@@ -89,7 +89,7 @@ func TestLoginUnknownUser(t *testing.T) {
 func TestLogout(t *testing.T) {
 	c := adminClient(t)
 	resp := do(t, c, http.MethodGet, "/logout", nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Errorf("expected 303, got %d", resp.StatusCode)
 	}
@@ -98,7 +98,7 @@ func TestLogout(t *testing.T) {
 	}
 	// Confirm session is cleared — /dashboard should now redirect (303 from RequirePermission).
 	resp2 := do(t, c, http.MethodGet, "/dashboard", nil)
-	defer resp2.Body.Close()
+	defer func() { _ = resp2.Body.Close() }()
 	if resp2.StatusCode != http.StatusSeeOther {
 		t.Errorf("after logout, /dashboard should redirect, got %d", resp2.StatusCode)
 	}
@@ -110,7 +110,7 @@ func TestUnauthenticatedRedirectsToLogin(t *testing.T) {
 	for _, path := range protected {
 		t.Run(path, func(t *testing.T) {
 			resp := get(t, path)
-			defer resp.Body.Close()
+			defer func() { _ = resp.Body.Close() }()
 			if resp.StatusCode != http.StatusSeeOther {
 				t.Errorf("%s: expected 303, got %d", path, resp.StatusCode)
 			}
@@ -124,7 +124,7 @@ func TestViewerBlockedFromAdmin(t *testing.T) {
 	for _, path := range adminPaths {
 		t.Run(path, func(t *testing.T) {
 			resp := do(t, c, http.MethodGet, path, nil)
-			defer resp.Body.Close()
+			defer func() { _ = resp.Body.Close() }()
 			if resp.StatusCode != http.StatusForbidden {
 				t.Errorf("%s: expected 403, got %d", path, resp.StatusCode)
 			}
@@ -146,7 +146,7 @@ func TestViewerBlockedFromAdminAPIs(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
 			resp := do(t, c, tc.method, tc.path, tc.body)
-			defer resp.Body.Close()
+			defer func() { _ = resp.Body.Close() }()
 			if resp.StatusCode != http.StatusForbidden {
 				t.Errorf("expected 403, got %d", resp.StatusCode)
 			}

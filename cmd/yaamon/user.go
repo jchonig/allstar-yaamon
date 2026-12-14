@@ -37,16 +37,16 @@ var userListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		defer database.Close()
+		defer func() { _ = database.Close() }()
 
 		users, err := database.ListUsers(context.Background())
 		if err != nil {
 			return err
 		}
 		tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-		fmt.Fprintln(tw, "ID\tUSERNAME\tPERMISSION")
+		_, _ = fmt.Fprintln(tw, "ID\tUSERNAME\tPERMISSION")
 		for _, u := range users {
-			fmt.Fprintf(tw, "%d\t%s\t%s\n", u.ID, u.Username, u.Permission)
+			_, _ = fmt.Fprintf(tw, "%d\t%s\t%s\n", u.ID, u.Username, u.Permission)
 		}
 		return tw.Flush()
 	},
@@ -61,7 +61,7 @@ var userAddCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		defer database.Close()
+		defer func() { _ = database.Close() }()
 
 		perm, _ := cmd.Flags().GetString("permission")
 		if !db.ValidPermission(perm) {
@@ -98,7 +98,7 @@ var userPasswdCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		defer database.Close()
+		defer func() { _ = database.Close() }()
 
 		u, err := database.GetUser(context.Background(), args[0])
 		if err != nil {
@@ -134,7 +134,7 @@ var userPermissionCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		defer database.Close()
+		defer func() { _ = database.Close() }()
 
 		u, err := database.GetUser(context.Background(), args[0])
 		if err != nil {
@@ -163,7 +163,7 @@ var userDeleteCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		defer database.Close()
+		defer func() { _ = database.Close() }()
 
 		u, err := database.GetUser(context.Background(), args[0])
 		if err != nil {

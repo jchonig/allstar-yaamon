@@ -52,7 +52,7 @@ func fillSession(pd *pageData, sess *auth.Session) {
 // handleHealth returns JSON {"status":"ok"} for Docker HEALTHCHECK and integration tests.
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+	_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 }
 
 // --- Setup (first-run admin creation) ---

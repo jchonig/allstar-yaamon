@@ -100,7 +100,7 @@ func (db *DB) loadFile() {
 		}
 		return
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 
 	fi, err := f.Stat()
 	if err != nil {
@@ -140,7 +140,7 @@ func (db *DB) saveFile(body []byte) {
 	}
 	tmpName := tmp.Name()
 	if _, err := tmp.Write(body); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		os.Remove(tmpName) //nolint:errcheck
 		slog.Warn("astdb: write temp file", "err", err)
 		return
@@ -176,7 +176,7 @@ func (db *DB) refresh(ctx context.Context) {
 		slog.Warn("astdb: fetch", "err", err)
 		return
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusNotModified {
 		slog.Debug("astdb: not modified")

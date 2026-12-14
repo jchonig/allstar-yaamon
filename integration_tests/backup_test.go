@@ -17,10 +17,10 @@ func TestBackupCreate(t *testing.T) {
 		"passphrase": "",
 	})
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("create backup: expected 200, got %d", resp.StatusCode)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	ct := resp.Header.Get("Content-Type")
 	if ct != "application/octet-stream" {
@@ -50,10 +50,10 @@ func TestBackupCreateEncrypted(t *testing.T) {
 		"passphrase": "test-secret-123",
 	})
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("create encrypted backup: expected 200, got %d", resp.StatusCode)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -74,11 +74,11 @@ func TestBackupInspect(t *testing.T) {
 	// First create a backup to inspect.
 	resp := do(t, c, http.MethodPost, "/api/backup", map[string]any{"passphrase": ""})
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("create: %d", resp.StatusCode)
 	}
 	data, err := io.ReadAll(resp.Body)
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestBackupInspect(t *testing.T) {
 	resp = doRaw(t, c, http.MethodPost, "/api/backup/inspect",
 		"application/octet-stream", data, nil)
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("inspect: expected 200, got %d", resp.StatusCode)
 	}
 	var manifest struct {
@@ -118,7 +118,7 @@ func TestBackupInspectInvalidFile(t *testing.T) {
 	c := adminClient(t)
 	resp := doRaw(t, c, http.MethodPost, "/api/backup/inspect",
 		"application/octet-stream", []byte("not a backup file"), nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Errorf("expected 400, got %d", resp.StatusCode)
 	}
@@ -127,7 +127,7 @@ func TestBackupInspectInvalidFile(t *testing.T) {
 func TestBackupViewerBlocked(t *testing.T) {
 	c := viewerClient(t)
 	resp := do(t, c, http.MethodPost, "/api/backup", map[string]any{"passphrase": ""})
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusForbidden {
 		t.Errorf("viewer backup: expected 403, got %d", resp.StatusCode)
 	}

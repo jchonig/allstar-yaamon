@@ -47,11 +47,11 @@ func waitForServer(url string, timeout time.Duration) error {
 	for time.Now().Before(deadline) {
 		resp, err := http.Get(url + "/health")
 		if err == nil && resp.StatusCode == http.StatusOK {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			return nil
 		}
 		if resp != nil {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
@@ -89,7 +89,7 @@ func login(t *testing.T, username, password string) *http.Client {
 	if err != nil {
 		t.Fatalf("login POST: %v", err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusSeeOther {
 		t.Fatalf("login %q: expected 303, got %d", username, resp.StatusCode)
 	}
@@ -156,7 +156,7 @@ func doRaw(t *testing.T, client *http.Client, method, path, contentType string, 
 // decodeJSON decodes resp.Body into v and closes the body.
 func decodeJSON(t *testing.T, resp *http.Response, v any) {
 	t.Helper()
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if err := json.NewDecoder(resp.Body).Decode(v); err != nil {
 		t.Fatalf("decode JSON (status %d): %v", resp.StatusCode, err)
 	}

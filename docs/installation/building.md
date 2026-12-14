@@ -23,7 +23,7 @@ cd allstar-yaamon
 | `make e2e` | Playwright end-to-end browser tests |
 | `make snapshot` | GoReleaser cross-compile snapshot (all platforms + .deb, no publish) |
 | `make test-deb` | Build snapshot .deb and run integration tests against the installed package |
-| `make lint` | golangci-lint |
+| `make lint` | golangci-lint and markdownlint-cli2 (`lint-go`, `lint-md`) |
 | `make coverage` | Unit test coverage report |
 | `make coverage-all` | Unit + integration coverage; fails below `COVERAGE_MIN` |
 | `make deps` | `go mod tidy` + verify |
@@ -38,8 +38,9 @@ make compile      # rebuild binary and hot-swap into the container (fast)
 make test-unit    # run unit tests
 ```
 
-The pre-commit hook (`make install-hooks`) runs whitespace checks and
-`go mod tidy` verification before each commit.
+The pre-commit hook (`make install-hooks`) runs `make check` before each
+commit: whitespace, `go mod tidy` verification, the docs index, and `make
+lint`.
 
 ## Release builds
 

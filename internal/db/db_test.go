@@ -14,7 +14,7 @@ func openTestDB(t *testing.T) *DB {
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() { _ = db.Close() })
 	return db
 }
 
@@ -108,7 +108,9 @@ func TestConfigGetSet(t *testing.T) {
 	}
 
 	// Upsert (overwrite).
-	db.SetConfig(ctx, "mykey", "newvalue")
+	if err := db.SetConfig(ctx, "mykey", "newvalue"); err != nil {
+		t.Fatalf("SetConfig: %v", err)
+	}
 	val, _ = db.GetConfig(ctx, "mykey")
 	if val != "newvalue" {
 		t.Errorf("expected newvalue, got %q", val)
@@ -336,7 +338,7 @@ func TestSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open snapshot: %v", err)
 	}
-	defer snap.Close()
+	defer func() { _ = snap.Close() }()
 
 	nodes, err := snap.ListNodes(ctx)
 	if err != nil {

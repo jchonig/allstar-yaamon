@@ -225,7 +225,9 @@ func (s *Server) render(w http.ResponseWriter, page string, data any) {
 
 func (s *Server) Run() error {
 	r := chi.NewRouter()
-	r.Use(middleware.RealIP)
+	// RealIP trusts forwarded-address headers from any client; it is being
+	// replaced by a trusted-proxy check (server.trusted_proxies).
+	r.Use(middleware.RealIP) //nolint:staticcheck // SA1019: replaced in the trusted-proxies change
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 	r.Use(csrfMiddleware)

@@ -12,7 +12,7 @@ func TestUsersListContainsSeeded(t *testing.T) {
 	c := adminClient(t)
 	resp := do(t, c, http.MethodGet, "/api/users", nil)
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("expected 200, got %d", resp.StatusCode)
 	}
 	var users []struct {
@@ -43,7 +43,7 @@ func TestUsersCRUD(t *testing.T) {
 		"permission": "readonly",
 	})
 	if resp.StatusCode != http.StatusCreated {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("create user: expected 201, got %d", resp.StatusCode)
 	}
 	var created struct {
@@ -64,7 +64,7 @@ func TestUsersCRUD(t *testing.T) {
 
 	t.Cleanup(func() {
 		r := do(t, c, http.MethodDelete, fmt.Sprintf("/api/users/%d", created.ID), nil)
-		r.Body.Close()
+		_ = r.Body.Close()
 	})
 
 	// Update permission
@@ -72,7 +72,7 @@ func TestUsersCRUD(t *testing.T) {
 		"permission": "readwrite",
 	})
 	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		t.Fatalf("update user: expected 200, got %d", resp.StatusCode)
 	}
 	var updated struct{ Permission string `json:"permission"` }
@@ -83,7 +83,7 @@ func TestUsersCRUD(t *testing.T) {
 
 	// Delete
 	resp = do(t, c, http.MethodDelete, fmt.Sprintf("/api/users/%d", created.ID), nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusNoContent {
 		t.Errorf("delete user: expected 204, got %d", resp.StatusCode)
 	}
@@ -96,7 +96,7 @@ func TestUserCreateInvalidPermission(t *testing.T) {
 		"password":   "password",
 		"permission": "invalid",
 	})
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Errorf("expected 400, got %d", resp.StatusCode)
 	}
@@ -132,7 +132,7 @@ func TestCannotDeleteLastSuperuser(t *testing.T) {
 	}
 
 	resp = do(t, c, http.MethodDelete, fmt.Sprintf("/api/users/%d", adminID), nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusConflict {
 		t.Errorf("expected 409 Conflict deleting last superuser, got %d", resp.StatusCode)
 	}
@@ -141,7 +141,7 @@ func TestCannotDeleteLastSuperuser(t *testing.T) {
 func TestViewerCannotListUsers(t *testing.T) {
 	c := viewerClient(t)
 	resp := do(t, c, http.MethodGet, "/api/users", nil)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusForbidden {
 		t.Errorf("expected 403, got %d", resp.StatusCode)
 	}

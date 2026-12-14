@@ -28,7 +28,9 @@ func TestSaveAndLoadStatsCache(t *testing.T) {
 	}
 	for num, raw := range entries {
 		var want, have map[string]any
-		json.Unmarshal(raw, &want)
+		if err := json.Unmarshal(raw, &want); err != nil {
+			t.Fatalf("unmarshal fixture: %v", err)
+		}
 		if err := json.Unmarshal(got[num], &have); err != nil {
 			t.Errorf("node %s: unmarshal result: %v", num, err)
 			continue
@@ -65,7 +67,9 @@ func TestSaveStatsCache_Upsert(t *testing.T) {
 		t.Fatalf("expected 1 entry, got %d", len(got))
 	}
 	var result map[string]any
-	json.Unmarshal(got["12345"], &result)
+	if err := json.Unmarshal(got["12345"], &result); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
 	if result["callsign"] != "K1TTT" {
 		t.Errorf("expected updated callsign K1TTT, got %v", result["callsign"])
 	}
@@ -102,9 +106,13 @@ func TestPruneStatsCache(t *testing.T) {
 		t.Fatalf("insert node: %v", err)
 	}
 	var nodeID int64
-	db.sql.QueryRowContext(ctx, `SELECT id FROM nodes WHERE node_number = '11111'`).Scan(&nodeID)
-	db.sql.ExecContext(ctx,
-		`INSERT INTO favorites (node_id, node_number) VALUES (?, '22222')`, nodeID)
+	if err := db.sql.QueryRowContext(ctx, `SELECT id FROM nodes WHERE node_number = '11111'`).Scan(&nodeID); err != nil {
+		t.Fatalf("select node: %v", err)
+	}
+	if _, err := db.sql.ExecContext(ctx,
+		`INSERT INTO favorites (node_id, node_number) VALUES (?, '22222')`, nodeID); err != nil {
+		t.Fatalf("insert favorite: %v", err)
+	}
 
 	entries := map[string]json.RawMessage{
 		"11111": json.RawMessage(`{"node_number":"11111"}`), // in nodes — keep

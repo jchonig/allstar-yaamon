@@ -38,7 +38,7 @@ func (db *DB) ListFavoritesByNode(ctx context.Context, nodeID int64) ([]Favorite
 	if err != nil {
 		return nil, fmt.Errorf("list favorites: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var favs []Favorite
 	for rows.Next() {
 		f, err := scanFavorite(rows)
@@ -95,7 +95,7 @@ func (db *DB) ReorderFavorites(ctx context.Context, nodeID int64, orderedIDs []i
 	if err != nil {
 		return err
 	}
-	defer stmt.Close()
+	defer func() { _ = stmt.Close() }()
 	for i, id := range orderedIDs {
 		if _, err := stmt.ExecContext(ctx, i, id, nodeID); err != nil {
 			return err
@@ -122,7 +122,11 @@ func (db *DB) CopyFavorites(ctx context.Context, srcNodeID, dstNodeID int64, ids
 			existing[n] = struct{}{}
 		}
 	}
-	rows.Close()
+	err = rows.Err()
+	_ = rows.Close()
+	if err != nil {
+		return 0, err
+	}
 
 	tx, err := db.sql.BeginTx(ctx, nil)
 	if err != nil {

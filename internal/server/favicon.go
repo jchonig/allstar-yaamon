@@ -38,7 +38,7 @@ func (s *Server) serveFavicon(fallback, contentType string) http.HandlerFunc {
 			http.Error(w, "favicon not found", http.StatusNotFound)
 			return
 		}
-		defer f.Close()
+		defer func() { _ = f.Close() }()
 		w.Header().Set("Content-Type", contentType)
 		w.Header().Set("Cache-Control", "public, max-age=3600")
 		io.Copy(w, f) //nolint:errcheck

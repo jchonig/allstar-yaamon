@@ -208,7 +208,7 @@ func (f *Fetcher) Fetch(ctx context.Context, nodeNumber string) NodeStats {
 		slog.Warn("ASL stats fetch error", "node", nodeNumber, "err", err)
 		return NodeStats{NodeNumber: nodeNumber, Error: err.Error(), FetchedAt: time.Now()}
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		slog.Warn("ASL stats fetch error", "node", nodeNumber, "status", resp.StatusCode)
 		return NodeStats{NodeNumber: nodeNumber, Error: fmt.Sprintf("HTTP %d", resp.StatusCode), FetchedAt: time.Now()}
@@ -237,7 +237,7 @@ func (f *Fetcher) FetchBulk(ctx context.Context) (map[string]NodeStats, error) {
 		slog.Warn("ASL stats bulk fetch error", "err", err)
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		slog.Warn("ASL stats bulk fetch error", "status", resp.StatusCode)
 		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
