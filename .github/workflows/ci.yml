@@ -1,44 +1,57 @@
 name: CI
+# Runs on every pull request and push to main. `make check` (whitespace,
+# module tidy, docs index, Go and Markdown lint) always runs; the build,
+# test and scan jobs run only when build-relevant files changed (see the
+# `changes` job). Branch protection requires only the `gate` job, which
+# passes when every other job passed or was skipped.
 on:
   push:
     branches: [main]
-    paths:
-      - '**/*.go'
-      - 'go.mod'
-      - 'go.sum'
-      - 'Dockerfile'
-      - 'Dockerfile.release'
-      - '.trivyignore'
-      - 'Makefile'
-      - 'web/**'
-      - 'scripts/**'
-      - 'e2e/**'
-      - 'integration_tests/**'
-      - '.github/workflows/**'
   pull_request:
     branches: [main]
-    paths:
-      - '**/*.go'
-      - 'go.mod'
-      - 'go.sum'
-      - 'Dockerfile'
-      - 'Dockerfile.release'
-      - '.trivyignore'
-      - 'Makefile'
-      - 'web/**'
-      - 'scripts/**'
-      - 'e2e/**'
-      - 'integration_tests/**'
-      - '.github/workflows/**'
 
 jobs:
-  # Unit tests run inside Docker via `make test-unit` — same as local dev.
-  test:
+  # Decide whether build-relevant files changed. Fails open: if the diff
+  # can't be computed, everything runs.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          pattern='(\.go$|^go\.(mod|sum)$|^Dockerfile(\.release)?$|^\.trivyignore$|^\.goreleaser\.yml$|^Makefile$|^(web|scripts|e2e|integration_tests|test|\.github/workflows)/)'
+          if files=$(git diff --name-only "$BASE" "$HEAD" 2>/dev/null); then
+            echo "$files"
+            if echo "$files" | grep -Eq "$pattern"; then code=true; else code=false; fi
+          else
+            echo "Could not diff $BASE..$HEAD; running everything"
+            code=true
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
+  # Pre-commit checks, the same as the local git hook: whitespace,
+  # go mod tidy, docs index, golangci-lint and markdownlint.
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Pre-commit checks (whitespace + module tidy)
+      - name: Pre-commit checks
         run: make check
+
+  # Unit tests run inside Docker via `make test-unit` — same as local dev.
+  test:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Unit tests
         run: make test-unit
 
@@ -47,6 +60,8 @@ jobs:
   # scan.yml repeats these weekly and reports to code scanning.
   scan:
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Security scans
@@ -125,3 +140,20 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Run integration tests against .deb
         run: make test-deb-integration
+
+  # The single required status check. Passes when every job above
+  # passed or was skipped; fails if any failed or was cancelled.
+  gate:
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [changes, check, test, scan, docker, integration, test-puid, test-deb]
+    steps:
+      - name: Check job results
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          if echo "$RESULTS" | grep -Eq '"(failure|cancelled)"'; then
+            echo "A required job failed or was cancelled"
+            exit 1
+          fi
