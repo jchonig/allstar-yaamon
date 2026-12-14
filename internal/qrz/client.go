@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -30,7 +31,7 @@ type Record struct {
 	Email     string    `json:"email" xml:"email"`
 	Phone     string    `json:"phone" xml:"phone"`
 	Class     string    `json:"class" xml:"class"`
-	Source    string    `json:"source"`    // "qrz" or "callook"
+	Source    string    `json:"source"` // "qrz" or "callook"
 	FetchedAt time.Time `json:"fetched_at"`
 }
 
@@ -63,10 +64,11 @@ type Saver interface {
 
 // Client fetches callsign data from QRZ.com, with in-memory and SQLite caching.
 type Client struct {
-	baseURL  string
-	username string
-	password string
-	http     *http.Client
+	baseURL    string
+	callookURL string // base URL of callook.info, ending in "/"
+	username   string
+	password   string
+	http       *http.Client
 
 	mu         sync.Mutex
 	sessionKey string
@@ -76,11 +78,12 @@ type Client struct {
 // New creates a Client. username and password are QRZ.com XML-access credentials.
 func New(username, password string) *Client {
 	return &Client{
-		baseURL:  DefaultBaseURL,
-		username: username,
-		password: password,
-		http:     &http.Client{Timeout: 10 * time.Second},
-		cache:    make(map[string]Record),
+		baseURL:    DefaultBaseURL,
+		callookURL: DefaultCallookURL,
+		username:   username,
+		password:   password,
+		http:       &http.Client{Timeout: 10 * time.Second},
+		cache:      make(map[string]Record),
 	}
 }
 
@@ -146,8 +149,8 @@ func (c *Client) fetch(ctx context.Context, callsign string) (Record, error) {
 	}
 
 	rec, err := c.lookupCallsign(ctx, key, callsign)
-	if err != nil {
-		// Session may have expired; retry once with a fresh session.
+	if errors.Is(err, errSessionInvalid) {
+		// The session expired or was invalidated; log in again once.
 		c.mu.Lock()
 		c.sessionKey = ""
 		c.mu.Unlock()
@@ -157,8 +160,13 @@ func (c *Client) fetch(ctx context.Context, callsign string) (Record, error) {
 		}
 		return c.lookupCallsign(ctx, key, callsign)
 	}
-	return rec, nil
+	return rec, err
 }
+
+// errSessionInvalid marks a lookup whose response carried no session key:
+// per the QRZ XML spec the session is no longer valid and the client must
+// log in again. Data errors such as "Not found" still carry the key.
+var errSessionInvalid = errors.New("qrz session invalid")
 
 func (c *Client) ensureSession(ctx context.Context) (string, error) {
 	c.mu.Lock()
@@ -192,12 +200,20 @@ func (c *Client) ensureSession(ctx context.Context) (string, error) {
 
 func (c *Client) lookupCallsign(ctx context.Context, sessionKey, callsign string) (Record, error) {
 	params := url.Values{
-		"s": {sessionKey},
+		"s":        {sessionKey},
 		"callsign": {callsign},
 	}
 	resp, err := c.doGet(ctx, params)
 	if err != nil {
 		return Record{}, fmt.Errorf("qrz lookup %s: %w", callsign, err)
+	}
+	if resp.Session.Key == "" {
+		c.mu.Lock()
+		if c.sessionKey == sessionKey {
+			c.sessionKey = ""
+		}
+		c.mu.Unlock()
+		return Record{}, fmt.Errorf("qrz lookup %s: %w: %s", callsign, errSessionInvalid, resp.Session.Error)
 	}
 	if resp.Session.Error != "" {
 		return Record{}, fmt.Errorf("qrz lookup %s: %s", callsign, resp.Session.Error)
@@ -219,6 +235,9 @@ func (c *Client) doGet(ctx context.Context, params url.Values) (*qrzResponse, er
 		return nil, err
 	}
 	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("HTTP %d", res.StatusCode)
+	}
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
 		return nil, err

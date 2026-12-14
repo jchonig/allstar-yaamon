@@ -111,6 +111,10 @@ yaamon restore /path/to/backup.owbackup --passphrase "your passphrase"
 > **Warning**: Restore replaces the entire database. All current users, nodes,
 > and favorites are overwritten.
 
+YAAMon refuses a backup made by a newer version (one with a higher schema
+version); upgrade YAAMon before restoring it. Backups from older versions
+are upgraded automatically.
+
 ## Favicon
 
 Admins can upload a custom favicon from **Admin → Nodes** (or **Admin → Users**

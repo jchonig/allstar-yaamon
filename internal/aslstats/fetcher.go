@@ -35,42 +35,56 @@ func (s NodeStats) Stale() bool {
 	return time.Since(s.FetchedAt) > 90*time.Second
 }
 
-// rateLimiter is a simple token-bucket rate limiter using a buffered channel.
+// rateLimiter is a token bucket refilled from elapsed time, so it needs
+// no background goroutine. It holds up to perMinute tokens, starts with a
+// quarter of them, and gains one token per interval.
 type rateLimiter struct {
-	tokens chan struct{}
+	mu       sync.Mutex
+	interval time.Duration
+	capacity int
+	tokens   int
+	last     time.Time // when tokens were last topped up
 }
 
 func newRateLimiter(perMinute int) *rateLimiter {
-	rl := &rateLimiter{tokens: make(chan struct{}, perMinute)}
-	// Pre-fill with a small initial burst.
-	burst := perMinute / 4
-	if burst < 1 {
-		burst = 1
+	return &rateLimiter{
+		interval: time.Minute / time.Duration(perMinute),
+		capacity: perMinute,
+		tokens:   max(perMinute/4, 1),
+		last:     time.Now(),
 	}
-	for i := 0; i < burst; i++ {
-		rl.tokens <- struct{}{}
-	}
-	// Refill one token per interval indefinitely.
-	go func() {
-		interval := time.Minute / time.Duration(perMinute)
-		ticker := time.NewTicker(interval)
-		defer ticker.Stop()
-		for range ticker.C {
-			select {
-			case rl.tokens <- struct{}{}:
-			default:
-			}
-		}
-	}()
-	return rl
 }
 
+// reserve takes a token if one is available at now and returns 0;
+// otherwise it returns how long until the next token.
+func (r *rateLimiter) reserve(now time.Time) time.Duration {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if n := int(now.Sub(r.last) / r.interval); n > 0 {
+		r.tokens = min(r.capacity, r.tokens+n)
+		r.last = r.last.Add(time.Duration(n) * r.interval)
+	}
+	if r.tokens > 0 {
+		r.tokens--
+		return 0
+	}
+	return r.last.Add(r.interval).Sub(now)
+}
+
+// Wait blocks until a token is available or ctx is done.
 func (r *rateLimiter) Wait(ctx context.Context) error {
-	select {
-	case <-r.tokens:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
+	for {
+		d := r.reserve(time.Now())
+		if d <= 0 {
+			return nil
+		}
+		t := time.NewTimer(d)
+		select {
+		case <-t.C:
+		case <-ctx.Done():
+			t.Stop()
+			return ctx.Err()
+		}
 	}
 }
 

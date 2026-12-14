@@ -17,8 +17,10 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"time"
@@ -150,12 +152,27 @@ type RestoreOptions struct {
 // Restore replaces the live database with the contents of a .owbackup file.
 // It first creates a plaintext pre-restore backup next to the database file.
 // Returns the path of the pre-restore backup on success.
+//
+// A backup made by a newer YAAMon (higher schema version) is refused; an
+// older one is migrated when the restored database is next opened.
+//
+// Once the pre-restore backup is written, Restore closes database before
+// replacing its file, so the caller must not use it again: reopen the
+// database or restart the process.
 func Restore(ctx context.Context, database *db.DB, appVersion string, data []byte, opts RestoreOptions) (preRestorePath string, err error) {
 	flags, manifest, body, err := splitFile(data)
 	if err != nil {
 		return "", err
 	}
-	_ = manifest
+
+	current, err := database.SchemaVersion(ctx)
+	if err != nil {
+		return "", fmt.Errorf("read schema version: %w", err)
+	}
+	if manifest.SchemaVersion > current {
+		return "", fmt.Errorf("backup schema version %d is newer than this database (%d): upgrade YAAMon before restoring it",
+			manifest.SchemaVersion, current)
+	}
 
 	// Decrypt body if needed.
 	if flags&flagEncrypted != 0 {
@@ -202,6 +219,21 @@ func Restore(ctx context.Context, database *db.DB, appVersion string, data []byt
 	if err := tmpRestore.Close(); err != nil {
 		_ = os.Remove(restorePath)
 		return preRestorePath, fmt.Errorf("close restore file: %w", err)
+	}
+
+	// Close the live database before replacing its file, so no write is
+	// in progress, and remove any journal files the old file left behind:
+	// SQLite would apply a leftover journal to the restored file when it
+	// is next opened.
+	if err := database.Close(); err != nil {
+		_ = os.Remove(restorePath)
+		return preRestorePath, fmt.Errorf("close database: %w", err)
+	}
+	for _, suffix := range []string{"-journal", "-wal", "-shm"} {
+		if err := os.Remove(dbPath + suffix); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			_ = os.Remove(restorePath)
+			return preRestorePath, fmt.Errorf("remove stale %s: %w", suffix, err)
+		}
 	}
 
 	if err := os.Rename(restorePath, dbPath); err != nil {

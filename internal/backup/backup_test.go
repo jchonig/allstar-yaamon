@@ -1,7 +1,10 @@
 package backup
 
 import (
+	"bytes"
 	"context"
+	"encoding/binary"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -204,5 +207,49 @@ func TestSplitFile_ManifestContentsCount(t *testing.T) {
 	m2, _ := Inspect(data)
 	if m2.Contents.Nodes != manifest.Contents.Nodes {
 		t.Errorf("Inspect Contents.Nodes = %d", m2.Contents.Nodes)
+	}
+}
+
+// withManifest re-encodes a .owbackup file with a modified manifest.
+func withManifest(t *testing.T, data []byte, edit func(*Manifest)) []byte {
+	t.Helper()
+	flags, manifest, body, err := splitFile(data)
+	if err != nil {
+		t.Fatalf("splitFile: %v", err)
+	}
+	edit(manifest)
+	mj, err := json.Marshal(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	buf.Write(data[:5]) // magic + format version
+	buf.WriteByte(flags)
+	binary.Write(&buf, binary.BigEndian, uint32(len(mj))) //nolint:errcheck
+	buf.Write(mj)
+	buf.Write(body)
+	return buf.Bytes()
+}
+
+func TestRestore_RefusesNewerSchema(t *testing.T) {
+	ctx := context.Background()
+	database := openTestDB(t)
+	data, _, err := Create(ctx, database, "v1", CreateOptions{})
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	current, err := database.SchemaVersion(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newer := withManifest(t, data, func(m *Manifest) { m.SchemaVersion = current + 1 })
+
+	if _, err := Restore(ctx, database, "v1", newer, RestoreOptions{}); err == nil {
+		t.Fatal("Restore accepted a backup from a newer schema version")
+	}
+	// The refusal happens before anything is touched: the database is
+	// still open and usable.
+	if _, err := database.ListNodes(ctx); err != nil {
+		t.Errorf("database unusable after refused restore: %v", err)
 	}
 }

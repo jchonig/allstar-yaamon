@@ -91,6 +91,15 @@ func (s *Server) handleAPIBackupRestore(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		slog.Error("restore failed", "err", err)
 		http.Error(w, "restore failed: "+err.Error(), http.StatusInternalServerError)
+		// A late failure leaves the database closed: restart so the
+		// process reopens whichever database file is in place.
+		if pingErr := s.db.SQL().PingContext(r.Context()); pingErr != nil {
+			slog.Error("database unusable after failed restore — restarting", "err", pingErr)
+			go func() {
+				time.Sleep(200 * time.Millisecond)
+				os.Exit(1)
+			}()
+		}
 		return
 	}
 

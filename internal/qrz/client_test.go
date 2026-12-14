@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -169,4 +171,104 @@ type mockSaver struct {
 func (m *mockSaver) SaveQRZRecord(_ context.Context, callsign string, record json.RawMessage, _ time.Time) error {
 	m.saved[callsign] = record
 	return nil
+}
+
+const notFoundXML = `<?xml version="1.0" ?>
+<QRZDatabase version="1.34">
+  <Session>
+    <Error>Not found: KK9XXX</Error>
+    <Key>abc123</Key>
+  </Session>
+</QRZDatabase>`
+
+const timeoutXML = `<?xml version="1.0" ?>
+<QRZDatabase version="1.34">
+  <Session>
+    <Error>Session Timeout</Error>
+  </Session>
+</QRZDatabase>`
+
+// A "Not found" answer still carries the session key: it is a data error,
+// so the client must not log in again and repeat the lookup.
+func TestLookup_NotFoundDoesNotReauthenticate(t *testing.T) {
+	var requests atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		if r.URL.Query().Get("username") != "" {
+			_, _ = w.Write([]byte(authXML))
+			return
+		}
+		_, _ = w.Write([]byte(notFoundXML))
+	}))
+	defer srv.Close()
+
+	_, err := newTestClient(srv).Lookup(context.Background(), "KK9XXX", nil)
+	if err == nil || !strings.Contains(err.Error(), "Not found") {
+		t.Fatalf("err = %v, want Not found", err)
+	}
+	if n := requests.Load(); n != 2 {
+		t.Errorf("requests = %d, want 2 (login + lookup)", n)
+	}
+}
+
+// A response without a session key means the session expired: log in
+// again once and repeat the lookup.
+func TestLookup_SessionTimeoutReauthenticates(t *testing.T) {
+	var logins, lookups atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("username") != "" {
+			logins.Add(1)
+			_, _ = w.Write([]byte(authXML))
+			return
+		}
+		if lookups.Add(1) == 1 {
+			_, _ = w.Write([]byte(timeoutXML))
+			return
+		}
+		_, _ = w.Write([]byte(successXML))
+	}))
+	defer srv.Close()
+
+	rec, err := newTestClient(srv).Lookup(context.Background(), "W1AW", nil)
+	if err != nil {
+		t.Fatalf("Lookup: %v", err)
+	}
+	if rec.Callsign != "W1AW" {
+		t.Errorf("Callsign = %q, want W1AW", rec.Callsign)
+	}
+	if logins.Load() != 2 || lookups.Load() != 2 {
+		t.Errorf("logins = %d, lookups = %d, want 2 and 2", logins.Load(), lookups.Load())
+	}
+}
+
+func TestLookup_HTTPError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "<html>down for maintenance</html>", http.StatusServiceUnavailable)
+	}))
+	defer srv.Close()
+
+	_, err := newTestClient(srv).Lookup(context.Background(), "W1AW", nil)
+	if err == nil || !strings.Contains(err.Error(), "HTTP 503") {
+		t.Fatalf("err = %v, want HTTP 503", err)
+	}
+}
+
+func TestLookupCallook_HTTPError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "oops", http.StatusInternalServerError)
+	}))
+	defer srv.Close()
+
+	c := New("", "")
+	c.callookURL = srv.URL + "/"
+	_, err := c.LookupCallook(context.Background(), "W1AW", nil)
+	if err == nil || !strings.Contains(err.Error(), "HTTP 500") {
+		t.Fatalf("err = %v, want HTTP 500", err)
+	}
+}
+
+func TestNewSetsHTTPTimeout(t *testing.T) {
+	if c := New("", ""); c.http.Timeout == 0 {
+		t.Error("client has no HTTP timeout; callook and QRZ requests could hang")
+	}
 }

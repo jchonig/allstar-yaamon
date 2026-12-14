@@ -4,7 +4,9 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"testing"
+	"time"
 )
 
 func newTestFetcher(srv *httptest.Server) *Fetcher {
@@ -218,5 +220,59 @@ func TestFetchBulkConsistentTimestamp(t *testing.T) {
 	t2 := results["22222"].FetchedAt
 	if !t1.Equal(t2) {
 		t.Errorf("FetchedAt not consistent across bulk results: %v vs %v", t1, t2)
+	}
+}
+
+func TestRateLimiterReserve(t *testing.T) {
+	rl := newRateLimiter(60) // capacity 60, burst 15, one token per second
+	start := rl.last
+
+	for i := 0; i < 15; i++ {
+		if d := rl.reserve(start); d != 0 {
+			t.Fatalf("burst token %d: wait %v, want 0", i, d)
+		}
+	}
+	if d := rl.reserve(start); d != time.Second {
+		t.Fatalf("after burst: wait %v, want 1s", d)
+	}
+	if d := rl.reserve(start.Add(1500 * time.Millisecond)); d != 0 {
+		t.Fatalf("after 1.5s: wait %v, want 0 (one token refilled)", d)
+	}
+	if d := rl.reserve(start.Add(1500 * time.Millisecond)); d != 500*time.Millisecond {
+		t.Fatalf("second take at 1.5s: wait %v, want 500ms", d)
+	}
+
+	// A long idle period refills only up to capacity.
+	later := start.Add(time.Hour)
+	for i := 0; i < 60; i++ {
+		if d := rl.reserve(later); d != 0 {
+			t.Fatalf("after idle, token %d: wait %v, want 0", i, d)
+		}
+	}
+	if d := rl.reserve(later); d == 0 {
+		t.Fatal("took more than capacity after idle")
+	}
+}
+
+func TestRateLimiterWaitHonoursContext(t *testing.T) {
+	rl := newRateLimiter(1) // burst 1, then one token per minute
+	if err := rl.Wait(context.Background()); err != nil {
+		t.Fatalf("first Wait: %v", err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	if err := rl.Wait(ctx); err != context.DeadlineExceeded {
+		t.Fatalf("Wait with no tokens = %v, want DeadlineExceeded", err)
+	}
+}
+
+func TestRateLimiterStartsNoGoroutines(t *testing.T) {
+	before := runtime.NumGoroutine()
+	for i := 0; i < 50; i++ {
+		newRateLimiter(10)
+	}
+	if after := runtime.NumGoroutine(); after > before+5 {
+		t.Errorf("goroutines %d -> %d after creating 50 limiters; each one leaks a goroutine",
+			before, after)
 	}
 }

@@ -28,7 +28,7 @@ func (c *Client) LookupCallook(ctx context.Context, callsign string, saver Saver
 	}
 	c.mu.Unlock()
 
-	rec, err := fetchCallook(ctx, callsign)
+	rec, err := c.fetchCallook(ctx, callsign)
 	if err != nil {
 		return Record{}, err
 	}
@@ -63,17 +63,23 @@ type callookResponse struct {
 	} `json:"address"`
 }
 
-func fetchCallook(ctx context.Context, callsign string) (Record, error) {
+// DefaultCallookURL is the base URL of the callook.info lookup service.
+const DefaultCallookURL = "https://callook.info/"
+
+func (c *Client) fetchCallook(ctx context.Context, callsign string) (Record, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		"https://callook.info/"+strings.ToUpper(callsign)+"/json", nil)
+		c.callookURL+strings.ToUpper(callsign)+"/json", nil)
 	if err != nil {
 		return Record{}, err
 	}
-	res, err := http.DefaultClient.Do(req)
+	res, err := c.http.Do(req)
 	if err != nil {
 		return Record{}, err
 	}
 	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return Record{}, fmt.Errorf("callook: HTTP %d", res.StatusCode)
+	}
 
 	var r callookResponse
 	if err := json.NewDecoder(res.Body).Decode(&r); err != nil {

@@ -13,6 +13,7 @@ import (
 	"net/netip"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -383,7 +384,7 @@ func (s *Server) listenAndServe(handler http.Handler) error {
 	baseCtx := func(_ net.Listener) context.Context { return ctx }
 
 	if tlsCfg != nil {
-		httpsAddr := s.cfg.Server.BindAddress + fmt.Sprintf(":%d", s.cfg.Server.HTTPSPort)
+		httpsAddr := listenAddr(s.cfg.Server.BindAddress, s.cfg.Server.HTTPSPort)
 
 		// Start HTTP/3 (QUIC) alongside HTTP/2 when enabled.
 		httpsHandler := hstsMiddleware(handler)
@@ -406,7 +407,7 @@ func (s *Server) listenAndServe(handler http.Handler) error {
 			WriteTimeout: 30 * time.Second,
 		}
 		if s.cfg.Server.RedirectHTTP {
-			httpAddr := s.cfg.Server.BindAddress + fmt.Sprintf(":%d", s.cfg.Server.HTTPPort)
+			httpAddr := listenAddr(s.cfg.Server.BindAddress, s.cfg.Server.HTTPPort)
 			redirect := &http.Server{
 				Addr:        httpAddr,
 				Handler:     tlsserver.RedirectHandler(s.cfg.Server.HTTPSPort),
@@ -419,9 +420,9 @@ func (s *Server) listenAndServe(handler http.Handler) error {
 				}
 			}()
 		}
-		ln, err := net.Listen("tcp", s.cfg.Server.BindAddress+httpsAddr)
+		ln, err := net.Listen("tcp", httpsAddr)
 		if err != nil {
-			return fmt.Errorf("listen %s: %w", s.cfg.Server.BindAddress+httpsAddr, err)
+			return fmt.Errorf("listen %s: %w", httpsAddr, err)
 		}
 		slog.Info("HTTPS server listening", "addr", httpsAddr, "tls_mode", s.cfg.TLS.Mode)
 		go func() {
@@ -438,7 +439,7 @@ func (s *Server) listenAndServe(handler http.Handler) error {
 			}()
 		}
 	} else {
-		httpAddr := s.cfg.Server.BindAddress + fmt.Sprintf(":%d", s.cfg.Server.HTTPPort)
+		httpAddr := listenAddr(s.cfg.Server.BindAddress, s.cfg.Server.HTTPPort)
 		mainServer = &http.Server{
 			Addr:         httpAddr,
 			Handler:      handler,
@@ -463,4 +464,11 @@ func (s *Server) listenAndServe(handler http.Handler) error {
 		h3Server.Close() //nolint:errcheck
 	}
 	return mainServer.Shutdown(shutCtx)
+}
+
+// listenAddr joins the configured bind address and a port into a listen
+// address. An empty bind address listens on all interfaces; IPv6
+// addresses are bracketed.
+func listenAddr(bind string, port int) string {
+	return net.JoinHostPort(bind, strconv.Itoa(port))
 }

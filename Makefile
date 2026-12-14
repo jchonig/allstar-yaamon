@@ -32,7 +32,7 @@ MARKDOWNLINT_IMAGE  := davidanson/markdownlint-cli2:v0.24.2
 # the total is the same locally and in CI.
 # Raise COVERAGE_MIN whenever coverage goes up.
 COVER_DIR    := test/coverage
-COVERAGE_MIN := 56
+COVERAGE_MIN := 60
 
 # Image the integration targets run; coverage-all swaps in an
 # instrumented build and mounts GOCOVERDIR into the container.

@@ -240,6 +240,10 @@ yaamon restore <file.owbackup> [flags]
 Before overwriting the database, a pre-restore backup is written to the same
 directory. The server must be restarted after a successful restore.
 
+A backup made by a newer YAAMon (a higher schema version than this
+database; see `yaamon inspect`) is refused: upgrade YAAMon first. Backups
+from older versions are migrated when the restored database is opened.
+
 ---
 
 ## inspect
