@@ -101,14 +101,13 @@
       "groupName": "GitHub Actions"
     },
     {
-      "description": "The Playwright image must match @playwright/test; bump the npm range so both move together. Not automerged: CI does not run the e2e tests",
+      "description": "The Playwright image must match @playwright/test; bump the npm range so both move together",
       "matchPackageNames": [
         "@playwright/test",
         "mcr.microsoft.com/playwright"
       ],
       "groupName": "Playwright",
-      "rangeStrategy": "bump",
-      "automerge": false
+      "rangeStrategy": "bump"
     },
     {
       "description": "Update the Go toolchain everywhere at once. Not automerged: a Go minor release can change the toolchain's behavior",

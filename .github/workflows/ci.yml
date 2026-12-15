@@ -141,12 +141,43 @@ jobs:
       - name: Run integration tests against .deb
         run: make test-deb-integration
 
+  # Playwright browser tests (desktop and mobile Chromium) against a
+  # fresh server. The report and traces are uploaded when a test fails.
+  e2e:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: End-to-end tests
+        run: make e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          if-no-files-found: ignore
+
+  # Integration tests against a server running under base_path /yaamon,
+  # with seeded users and with an empty database (setup flow).
+  basepath:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Base-path integration tests
+        run: make test-integration-basepath test-integration-basepath-fresh
+
   # The single required status check. Passes when every job above
   # passed or was skipped; fails if any failed or was cancelled.
   gate:
     runs-on: ubuntu-latest
     if: always()
-    needs: [changes, check, test, scan, docker, integration, test-puid, test-deb]
+    needs: [changes, check, test, scan, docker, integration, test-puid, test-deb, e2e, basepath]
     steps:
       - name: Check job results
         env:

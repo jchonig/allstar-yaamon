@@ -423,6 +423,7 @@ e2e: build
 	  -e YAAMON_URL=http://$(TEST_SUT):80 \
 	  -e ADMIN_PASSWORD=$(TEST_ADMIN_PASSWORD) \
 	  -e VIEWER_PASSWORD=$(TEST_VIEWER_PASSWORD) \
+	  -e CI \
 	  $(PLAYWRIGHT_IMAGE) \
 	  sh -c "npm install --silent && npx playwright test"; \
 	EXIT=$$?; \

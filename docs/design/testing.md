@@ -49,6 +49,8 @@ Starts a real YAAMon Docker container (SUT), then runs Go tests in
 
 ```bash
 make test-puid   # verify uid/gid entrypoint handling in isolation
+make test-integration-basepath        # server under base_path /yaamon
+make test-integration-basepath-fresh  # same, empty database (setup flow)
 make test-deb    # build .deb, install on Ubuntu 22.04, run integration tests
 ```
 
@@ -75,6 +77,11 @@ server, so commands fail and the tests expect that. Tests that add
 nodes delete them again, and tests that need a node's dashboard open
 Test Node's directly (`goToTestNodeDashboard` in `e2e/tests/fixtures.ts`),
 since `/dashboard` shows a summary page when several nodes exist.
+
+CI runs `make e2e` on every pull request that changes code, with one
+retry per test; a test that passes only on retry is reported as flaky.
+When a test fails, the Playwright report and traces are uploaded as the
+`playwright-report` artifact.
 
 ```bash
 make e2e-dev    # run Playwright against an already-running dev server (faster iteration)
