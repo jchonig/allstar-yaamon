@@ -1,20 +1,18 @@
-import { test, expect, Page } from '@playwright/test';
-import { loginAsAdmin } from './fixtures';
+import { test, expect } from '@playwright/test';
+import { addFavorites, deleteFavorites, goToTestNodeDashboard, loginAsAdmin } from './fixtures';
 
-async function goToDashboard(page: Page) {
-  await loginAsAdmin(page);
-  const nodes: Array<{ id: number }> = await page.evaluate(async () => {
-    const r = await fetch('/api/nodes');
-    return r.json();
-  });
-  if (nodes.length > 0) {
-    await page.goto(`/dashboard/${nodes[0].id}`);
-  }
-}
+// Favorites these tests add to Test Node. Each describe that adds them
+// deletes them afterwards, so later tests (such as the mobile layout
+// checks in dashboard.spec.ts) don't depend on test order.
+const ADDED = ['77777', '55555', '44444', '66666'];
 
 test.describe('Favorites — Add modal', () => {
   test.beforeEach(async ({ page }) => {
-    await goToDashboard(page);
+    await goToTestNodeDashboard(page);
+  });
+
+  test.afterEach(async ({ page }) => {
+    await deleteFavorites(page, ADDED);
   });
 
   test('+ button in card header opens modal', async ({ page }) => {
@@ -61,13 +59,17 @@ test.describe('Favorites — Add modal', () => {
 
 test.describe('Favorites — Edit and Delete from row', () => {
   test.beforeEach(async ({ page }) => {
-    await goToDashboard(page);
+    await goToTestNodeDashboard(page);
     await page.locator('button[title="Add Favorite"]').click();
     await page.locator('#fav-node-number').fill('55555');
     await page.locator('#fav-callsign').fill('K1EDIT');
     await page.locator('#fav-modal-save-btn').click();
     await expect(page.locator('#addFavModal')).not.toBeVisible();
     await expect(page.locator('#favs-tbody')).toContainText('55555');
+  });
+
+  test.afterEach(async ({ page }) => {
+    await deleteFavorites(page, ADDED);
   });
 
   test('... dropdown on favorites row contains Edit and Delete', async ({ page }) => {
@@ -109,16 +111,29 @@ test.describe('Favorites — Edit and Delete from row', () => {
   });
 });
 
+// The sort headers only update when there are favorites to sort.
 test.describe('Favorites — Sort', () => {
+  test.beforeEach(async ({ page }) => {
+    await goToTestNodeDashboard(page);
+    await addFavorites(page, [
+      { node_number: '66666', callsign: 'W1SORTB' },
+      { node_number: '44444', callsign: 'W1SORTA' },
+    ]);
+    await page.reload();
+    await expect(page.locator('#favs-tbody')).toContainText('44444');
+  });
+
+  test.afterEach(async ({ page }) => {
+    await deleteFavorites(page, ADDED);
+  });
+
   test('clicking Node column header shows sort indicator', async ({ page }) => {
-    await goToDashboard(page);
     const header = page.locator('#favs-table th', { hasText: 'Node' });
     await header.click();
     await expect(header).toHaveClass(/sort-active/);
   });
 
   test('second click reverses sort direction', async ({ page }) => {
-    await goToDashboard(page);
     const header = page.locator('#favs-table th', { hasText: 'Node' });
     await header.click();
     const classAfterFirst = await header.locator('.sort-icon').getAttribute('class');
@@ -128,7 +143,6 @@ test.describe('Favorites — Sort', () => {
   });
 
   test('third click resets to insertion order', async ({ page }) => {
-    await goToDashboard(page);
     const header = page.locator('#favs-table th', { hasText: 'Node' });
     await header.click();
     await header.click();
@@ -139,19 +153,19 @@ test.describe('Favorites — Sort', () => {
 
 test.describe('Favorites — Collapsible card', () => {
   test('favorites card starts expanded', async ({ page }) => {
-    await goToDashboard(page);
+    await goToTestNodeDashboard(page);
     await expect(page.locator('#favorites-collapse')).toHaveClass(/show/);
   });
 
   test('clicking header collapses the card', async ({ page }) => {
-    await goToDashboard(page);
+    await goToTestNodeDashboard(page);
     // Click the collapse header (the card-header with data-bs-toggle).
     await page.locator('[data-bs-target="#favorites-collapse"]').click();
     await expect(page.locator('#favorites-collapse')).not.toHaveClass(/show/);
   });
 
   test('clicking again expands the card', async ({ page }) => {
-    await goToDashboard(page);
+    await goToTestNodeDashboard(page);
     const header = page.locator('[data-bs-target="#favorites-collapse"]');
     const collapse = page.locator('#favorites-collapse');
     await header.click(); // collapse
@@ -203,7 +217,7 @@ test.describe('Mobile — hidden columns', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
   test('Location column is hidden', async ({ page }) => {
-    await goToDashboard(page);
+    await goToTestNodeDashboard(page);
     const locCol = page.locator('th', { hasText: 'Location' });
     const count = await locCol.count();
     if (count > 0) {
@@ -212,7 +226,7 @@ test.describe('Mobile — hidden columns', () => {
   });
 
   test('Description column is hidden', async ({ page }) => {
-    await goToDashboard(page);
+    await goToTestNodeDashboard(page);
     const descCol = page.locator('th', { hasText: 'Description' });
     const count = await descCol.count();
     if (count > 0) {
