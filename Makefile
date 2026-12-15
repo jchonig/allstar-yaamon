@@ -306,7 +306,7 @@ TEST_SUT_BP_FRESH  := yaamon-sut-bp-fresh
 test-integration-basepath-fresh: build
 	@docker rm -f $(TEST_SUT_BP_FRESH) 2>/dev/null; \
 	docker network rm $(TEST_NET_BP_FRESH) 2>/dev/null; \
-	mkdir -p test/data-bp-fresh && chmod a+w test/data-bp-fresh; \
+	rm -rf test/data-bp-fresh && mkdir -p test/data-bp-fresh && chmod a+w test/data-bp-fresh; \
 	docker network create $(TEST_NET_BP_FRESH); \
 	docker run -d \
 	  --name $(TEST_SUT_BP_FRESH) \
@@ -330,6 +330,7 @@ test-integration-basepath-fresh: build
 	  -v "$(GOMODCACHE):/go/pkg/mod" \
 	  -v "$(GOCACHE):/root/.cache/go-build" \
 	  -w /src \
+	  -e YAAMON_TEST_URL=http://$(TEST_SUT_BP_FRESH):80 \
 	  -e YAAMON_TEST_BASEPATH_FRESH_URL=http://$(TEST_SUT_BP_FRESH):80 \
 	  -e YAAMON_TEST_BASEPATH=/yaamon \
 	  $(BUILDER) \
