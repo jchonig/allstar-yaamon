@@ -33,9 +33,12 @@ test.describe('Dashboard', () => {
     await expect(page.locator('a[href="/admin/backup"]')).toBeVisible();
   });
 
-  test('viewer dropdown does not show admin links', async ({ page }) => {
-    // Drop the admin session from beforeEach, or /login redirects away.
-    await page.context().clearCookies();
+  test('viewer dropdown does not show admin links', async ({ page: adminPage, context }) => {
+    // Close the admin dashboard from beforeEach before dropping its
+    // session: logging in while it was still open was unreliable.
+    await adminPage.close();
+    await context.clearCookies();
+    const page = await context.newPage();
     await loginAsViewer(page);
     await userMenu(page).click();
     await expect(page.locator('a[href="/admin/nodes"]')).not.toBeVisible();
