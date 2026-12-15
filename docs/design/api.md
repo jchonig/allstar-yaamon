@@ -8,7 +8,7 @@ unless noted. State-changing requests require a valid CSRF token in the
 
 | Method | Path | Description |
 | -------- | ------ | ------------- |
-| GET | `/health` | Health check — returns 200 OK |
+| GET | `/health` | Health check — returns 200 OK; with `base_path` set, served at both `/health` and `<base_path>/health` |
 | GET | `/setup` | Setup page (redirected to on first run) |
 | POST | `/setup` | Create initial superuser account |
 | GET | `/login` | Login page |

@@ -164,36 +164,38 @@ test.describe('Favorites — Collapsible card', () => {
   });
 });
 
+// INI import lives in a modal on the Favorites settings page.
 test.describe('Favorites INI Import UI', () => {
   test.beforeEach(async ({ page }) => {
     await loginAsAdmin(page);
-    await page.goto('/admin/backup');
+    await page.goto('/settings/favorites');
+    await page.locator('button', { hasText: 'Import' }).first().click();
+    await expect(page.locator('#importModal')).toBeVisible();
   });
 
-  test('node selector is present', async ({ page }) => {
-    await expect(page.locator('#fav-node-select')).toBeVisible();
+  test('file input is present', async ({ page }) => {
+    await expect(page.locator('#fav-import-file')).toBeVisible();
   });
 
   test('preview button exists', async ({ page }) => {
-    await expect(page.locator('button', { hasText: /Preview/i })).toBeVisible();
+    await expect(page.locator('#importModal button', { hasText: /Preview/i })).toBeVisible();
   });
 
   test('import button starts disabled', async ({ page }) => {
-    const importBtn = page.locator('#fav-import-btn');
-    await expect(importBtn).toBeDisabled();
+    await expect(page.locator('#fav-import-btn')).toBeDisabled();
   });
 
   test('uploading a valid INI and previewing enables import', async ({ page }) => {
+    // Preview only: nothing is imported, so the test can run repeatedly.
     const ini = '[node_54321]\ncmd[] = "rpt cmd 99999 ilink 3 54321"\n';
     await page.locator('#fav-import-file').setInputFiles({
       name: 'favorites.ini',
       mimeType: 'text/plain',
       buffer: Buffer.from(ini),
     });
-    await page.locator('button', { hasText: /Preview/i }).click();
-    await expect(page.locator('#fav-import-preview')).toBeVisible();
-    // Import button should now be enabled (if there are nodes to add).
-    // (May still be disabled if node already exists — just check preview appeared.)
+    await page.locator('#importModal button', { hasText: /Preview/i }).click();
+    await expect(page.locator('#fav-import-preview')).toContainText('Will add 1');
+    await expect(page.locator('#fav-import-btn')).toBeEnabled();
   });
 });
 

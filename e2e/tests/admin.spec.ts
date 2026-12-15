@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { loginAsAdmin } from './fixtures';
+import { loginAsAdmin, userMenu } from './fixtures';
 
 test.describe('Admin — Nodes page', () => {
   test.beforeEach(async ({ page }) => {
@@ -44,7 +44,7 @@ test.describe('Admin — Users page', () => {
 test.describe('Admin — nav dropdown', () => {
   test('backup link present in dropdown', async ({ page }) => {
     await loginAsAdmin(page);
-    await page.locator('.dropdown-toggle').click();
+    await userMenu(page).click();
     const backupLink = page.locator('a[href="/admin/backup"]');
     await expect(backupLink).toBeVisible();
     await backupLink.click();

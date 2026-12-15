@@ -9,7 +9,7 @@ test.describe('Backup page', () => {
 
   test('page loads with 200', async ({ page }) => {
     await expect(page).toHaveURL('/admin/backup');
-    await expect(page.locator('h1, .card-header')).toHaveCount({ minimum: 1 });
+    await expect(page.locator('h1, .card-header').first()).toBeVisible();
   });
 
   test('restart overlay is hidden on load', async ({ page }) => {

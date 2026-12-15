@@ -46,7 +46,7 @@ test.describe('Admin — User modals', () => {
     await expect(page.locator('#users-tbody')).toContainText('deleteme');
 
     const row = page.locator('#users-tbody tr', { hasText: 'deleteme' });
-    await row.locator('button', { hasText: 'Delete' }).click();
+    await row.getByRole('button', { name: 'Del', exact: true }).click();
     await expect(page.locator('#deleteModal')).toBeVisible();
     await expect(page.locator('#delete-user-name')).toContainText('deleteme');
   });
@@ -61,7 +61,7 @@ test.describe('Admin — User modals', () => {
     await expect(page.locator('#users-tbody')).toContainText('tempuser');
 
     const row = page.locator('#users-tbody tr', { hasText: 'tempuser' });
-    await row.locator('button', { hasText: 'Delete' }).click();
+    await row.getByRole('button', { name: 'Del', exact: true }).click();
     await page.locator('#deleteModal button', { hasText: 'Delete' }).click();
     await expect(page.locator('#users-tbody')).not.toContainText('tempuser');
   });

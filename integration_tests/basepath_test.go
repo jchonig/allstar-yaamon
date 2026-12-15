@@ -130,22 +130,20 @@ func TestBasePath_Health(t *testing.T) {
 	}
 }
 
-// TestBasePath_HealthNotUnderBasePath verifies /health is NOT served under the base path.
-func TestBasePath_HealthNotUnderBasePath(t *testing.T) {
+// TestBasePath_HealthUnderBasePath verifies /health is also served under
+// the base path, so a reverse proxy can check it through the proxied path.
+// (TestBasePath_Health covers /health at the root for Docker HEALTHCHECK.)
+func TestBasePath_HealthUnderBasePath(t *testing.T) {
 	skipIfNoBP(t)
 	waitForBPServer(t)
 
-	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error {
-		return http.ErrUseLastResponse
-	}}
-	resp, err := client.Get(bpURL("/health"))
+	resp, err := http.Get(bpURL("/health"))
 	if err != nil {
 		t.Fatalf("GET %s/health: %v", basePath, err)
 	}
 	_ = resp.Body.Close()
-	// Expect non-200 — health is not mounted under base_path.
-	if resp.StatusCode == http.StatusOK {
-		t.Errorf("%s/health: expected non-200 (should not be served under base_path), got 200", basePath)
+	if resp.StatusCode != http.StatusOK {
+		t.Errorf("%s/health: expected 200, got %d", basePath, resp.StatusCode)
 	}
 }
 
@@ -176,7 +174,7 @@ func TestBasePath_StaticAssets(t *testing.T) {
 		wantContentType string
 	}{
 		{"/static/app.css", "text/css"},
-		{"/static/app.js", "application/javascript"},
+		{"/static/app.js", "text/javascript"}, // RFC 9239; Go's type for .js
 		{"/favicon.png", "image/png"},
 		{"/favicon.ico", "image/x-icon"},
 	}
