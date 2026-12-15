@@ -1,5 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
-import { goToTestNodeDashboard, loginAsViewer, userMenu } from './fixtures';
+import {
+  addFavorites, deleteFavorites, goToTestNodeDashboard, loginAsViewer, userMenu,
+} from './fixtures';
 
 test.describe('Dashboard', () => {
   test.beforeEach(async ({ page }) => {
@@ -108,9 +110,18 @@ test.describe('Dashboard — mobile viewport', () => {
   });
 
   test('page loads without horizontal scroll', async ({ page }) => {
-    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-    const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
-    expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 2);
+    // The favorites table is the widest part of the page, so check with a
+    // favorite listed.
+    await addFavorites(page, [{ node_number: '88888', callsign: 'W1WIDE' }]);
+    try {
+      await page.reload();
+      await expect(page.locator('#favs-tbody')).toContainText('88888');
+      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 2);
+    } finally {
+      await deleteFavorites(page, ['88888']);
+    }
   });
 
   test('description column is hidden on mobile', async ({ page }) => {
