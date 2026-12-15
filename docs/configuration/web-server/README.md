@@ -47,6 +47,10 @@ server:
   base_path: /yaamon         # omit for root proxy; set to match the proxy location
 ```
 
+With `base_path` set, the health check answers at both `/health` (for
+Docker's `HEALTHCHECK`) and `<base_path>/health` (for monitoring through
+the proxy).
+
 ### Trusted proxies
 
 YAAMon accepts the headers a proxy adds only from the addresses in

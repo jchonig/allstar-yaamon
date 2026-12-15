@@ -14,7 +14,7 @@ test.describe('Login page', () => {
     await page.fill('#username', ADMIN_USER);
     await page.fill('#password', 'definitely-wrong');
     await page.click('button[type="submit"]');
-    await expect(page.locator('.alert-danger')).toBeVisible();
+    await expect(page.getByText('Invalid username or password')).toBeVisible();
     // Should remain on login page.
     await expect(page).toHaveURL('/login');
   });
@@ -24,7 +24,7 @@ test.describe('Login page', () => {
     await page.fill('#username', 'nobody');
     await page.fill('#password', 'password');
     await page.click('button[type="submit"]');
-    await expect(page.locator('.alert-danger')).toBeVisible();
+    await expect(page.getByText('Invalid username or password')).toBeVisible();
   });
 
   test('correct credentials redirect to dashboard', async ({ page }) => {
@@ -32,7 +32,8 @@ test.describe('Login page', () => {
     await page.fill('#username', ADMIN_USER);
     await page.fill('#password', ADMIN_PASS);
     await page.click('button[type="submit"]');
-    await expect(page).toHaveURL('/dashboard');
+    // With a single node, /dashboard redirects to /dashboard/<id>.
+    await expect(page).toHaveURL(/\/dashboard(\/\d+)?$/);
   });
 });
 
@@ -53,7 +54,8 @@ test.describe('Session', () => {
     await page.fill('#username', VIEWER_USER);
     await page.fill('#password', VIEWER_PASS);
     await page.click('button[type="submit"]');
-    await expect(page).toHaveURL('/dashboard');
+    // With a single node, /dashboard redirects to /dashboard/<id>.
+    await expect(page).toHaveURL(/\/dashboard(\/\d+)?$/);
   });
 
   test('viewer is blocked from admin pages', async ({ page }) => {

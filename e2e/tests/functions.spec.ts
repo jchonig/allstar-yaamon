@@ -118,13 +118,17 @@ test.describe('Functions menu', () => {
     expect(status).toBe(400);
   });
 
-  test('Show Uptime command shows output modal', async ({ page }) => {
+  test('Show Uptime command reports its result', async ({ page }) => {
     await page.locator('#functions-btn').click();
     const uptimeBtn = page.locator('#functions-menu .dropdown-item', { hasText: 'Show Uptime' });
-    // Only run if the command is visible (AMI may be offline in some test envs).
-    if (await uptimeBtn.isVisible()) {
-      await uptimeBtn.click();
-      await expect(page.locator('#cmdOutputModal')).toBeVisible({ timeout: 8000 });
+    await expect(uptimeBtn).toBeVisible();
+    await uptimeBtn.click();
+    // With AMI connected the output opens in a modal; the e2e environment
+    // has no AMI server, so there the command fails and a toast says so.
+    const output = page.locator('#cmdOutputModal.show');
+    const failed = page.locator('.toast', { hasText: 'Command failed' });
+    await expect(output.or(failed)).toBeVisible({ timeout: 8000 });
+    if (await output.isVisible()) {
       await expect(page.locator('#cmd-output-body')).not.toBeEmpty();
     }
   });

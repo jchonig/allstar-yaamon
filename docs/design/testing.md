@@ -68,6 +68,14 @@ Full browser-based tests using [Playwright](https://playwright.dev/) in the
 - Profile editing
 - Theme switching
 
+`make e2e` starts the server on an empty database in `test/data-e2e/`
+(wiped on every run) seeded from `test/config/state.yaml`: the `admin`
+and `viewer` users and one node, Test Node (99999). There is no AMI
+server, so commands fail and the tests expect that. Tests that add
+nodes delete them again, and tests that need a node's dashboard open
+Test Node's directly (`goToTestNodeDashboard` in `e2e/tests/fixtures.ts`),
+since `/dashboard` shows a summary page when several nodes exist.
+
 ```bash
 make e2e-dev    # run Playwright against an already-running dev server (faster iteration)
 ```

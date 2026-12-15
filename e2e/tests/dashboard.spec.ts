@@ -1,14 +1,14 @@
-import { test, expect } from '@playwright/test';
-import { loginAsAdmin, loginAsViewer } from './fixtures';
+import { test, expect, Page } from '@playwright/test';
+import { goToTestNodeDashboard, loginAsViewer, userMenu } from './fixtures';
 
 test.describe('Dashboard', () => {
   test.beforeEach(async ({ page }) => {
-    await loginAsAdmin(page);
+    await goToTestNodeDashboard(page);
   });
 
   test('shows the node name and number', async ({ page }) => {
-    await expect(page.locator('h5')).toContainText('Test Node');
-    await expect(page.locator('code.text-muted')).toContainText('99999');
+    await expect(page.getByRole('heading', { name: 'Test Node', exact: true })).toBeVisible();
+    await expect(page.locator('code', { hasText: '99999' }).first()).toBeVisible();
   });
 
   test('AMI badge is present', async ({ page }) => {
@@ -17,7 +17,7 @@ test.describe('Dashboard', () => {
 
   test('favorites card is present', async ({ page }) => {
     // The favorites card should exist (may be empty but the card itself is there).
-    await expect(page.locator('.card')).toHaveCount({ minimum: 1 });
+    await expect(page.locator('.card').first()).toBeAttached();
   });
 
   test('active links section exists in DOM', async ({ page }) => {
@@ -27,24 +27,47 @@ test.describe('Dashboard', () => {
   });
 
   test('admin dropdown shows admin links', async ({ page }) => {
-    await page.locator('.dropdown-toggle').click();
+    await userMenu(page).click();
     await expect(page.locator('a[href="/admin/nodes"]')).toBeVisible();
     await expect(page.locator('a[href="/admin/users"]')).toBeVisible();
     await expect(page.locator('a[href="/admin/backup"]')).toBeVisible();
   });
 
   test('viewer dropdown does not show admin links', async ({ page }) => {
-    await page.close();
-    const newPage = await page.context().newPage();
-    await loginAsViewer(newPage);
-    await newPage.locator('.dropdown-toggle').click();
-    await expect(newPage.locator('a[href="/admin/nodes"]')).not.toBeVisible();
+    // Drop the admin session from beforeEach, or /login redirects away.
+    await page.context().clearCookies();
+    await loginAsViewer(page);
+    await userMenu(page).click();
+    await expect(page.locator('a[href="/admin/nodes"]')).not.toBeVisible();
   });
 });
 
+// Render the active links table from injected data and return its HTML.
+// The dashboard's state lives in top-level `let` bindings, which are not
+// properties of window, so the data is assigned by evaluating a script in
+// the page's global scope.
+async function renderActiveLinks(
+  page: Page,
+  data: { amiLinks: object; statsData: object },
+): Promise<string> {
+  const links = JSON.stringify(data.amiLinks);
+  const stats = JSON.stringify(data.statsData);
+  return page.evaluate(`(() => {
+    amiLinks = ${links};
+    linksSince = Object.fromEntries(Object.keys(amiLinks).map(k => [k, new Date()]));
+    statsData = ${stats};
+    favsData = [];
+    astdbCache = {};
+    amiLinksReceived = true;
+    renderActiveLinks();
+    const tbody = document.querySelector('#active-links-body');
+    return tbody ? tbody.innerHTML : '';
+  })()`);
+}
+
 test.describe('Dashboard — active links table', () => {
   test.beforeEach(async ({ page }) => {
-    await loginAsAdmin(page);
+    await goToTestNodeDashboard(page);
   });
 
   test('active-links-section is in the DOM', async ({ page }) => {
@@ -54,19 +77,9 @@ test.describe('Dashboard — active links table', () => {
   test('active links Links column is clickable when count > 0', async ({ page }) => {
     // Inject a fake AMI link with a non-zero connected_links count and verify
     // the rendered cell has cursor:pointer and an onclick that calls openConnModal.
-    const html: string = await page.evaluate(() => {
-      // Build a minimal amiLinks entry (renderActiveLinks reads this global).
-      (window as any).amiLinks = { '687390': { type: 'T', keyed: false } };
-      (window as any).linksSince = { '687390': new Date() };
-      (window as any).statsData = {
-        '687390': { connected_links: 4, callsign: 'W1AW' },
-      };
-      (window as any).favsData = [];
-      (window as any).astdbCache = {};
-      (window as any).amiLinksReceived = true;
-      (window as any).renderActiveLinks();
-      const tbody = document.querySelector('#active-links-body');
-      return tbody ? tbody.innerHTML : '';
+    const html = await renderActiveLinks(page, {
+      amiLinks: { '687390': { type: 'T', keyed: false } },
+      statsData: { '687390': { connected_links: 4, callsign: 'W1AW' } },
     });
     // The Links column td must have cursor:pointer and an onclick calling openConnModal.
     expect(html).toContain('cursor:pointer');
@@ -74,16 +87,9 @@ test.describe('Dashboard — active links table', () => {
   });
 
   test('active links Links column shows em-dash for web/direct clients', async ({ page }) => {
-    const html: string = await page.evaluate(() => {
-      (window as any).amiLinks = { 'KR4YXX': { type: 'T', keyed: false } };
-      (window as any).linksSince = { 'KR4YXX': new Date() };
-      (window as any).statsData = {};
-      (window as any).favsData = [];
-      (window as any).astdbCache = {};
-      (window as any).amiLinksReceived = true;
-      (window as any).renderActiveLinks();
-      const tbody = document.querySelector('#active-links-body');
-      return tbody ? tbody.innerHTML : '';
+    const html = await renderActiveLinks(page, {
+      amiLinks: { 'KR4YXX': { type: 'T', keyed: false } },
+      statsData: {},
     });
     // isDirect nodes never get a clickable lcnt cell.
     expect(html).not.toContain('openConnModal');
@@ -95,7 +101,7 @@ test.describe('Dashboard — mobile viewport', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
   test.beforeEach(async ({ page }) => {
-    await loginAsAdmin(page);
+    await goToTestNodeDashboard(page);
   });
 
   test('page loads without horizontal scroll', async ({ page }) => {
