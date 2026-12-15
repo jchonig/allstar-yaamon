@@ -28,6 +28,11 @@ Runs on every pull request and every push to `main`.
   5. **PUID/PGID test** (`test-puid`) — the entrypoint uid/gid handling
   6. **Deb tests** (`test-deb`) — GoReleaser snapshot `.deb`, installed
      on Ubuntu 22.04 and run through the integration tests
+  7. **End-to-end tests** (`e2e`) — `make e2e`, Playwright in desktop
+     and mobile Chromium; on failure the Playwright report and traces
+     are uploaded as the `playwright-report` artifact
+  8. **Base-path tests** (`basepath`) — `make test-integration-basepath`
+     and `make test-integration-basepath-fresh`
 - **`gate`** runs last, always, and passes only if every other job
   passed or was skipped.
 
@@ -144,8 +149,8 @@ image used by the deb integration tests is changed by hand.
 
 Routine updates are opened on Monday mornings (UTC), together with a
 weekly lock file refresh. Minor, patch and digest updates merge
-themselves once CI passes; major updates, the Go toolchain and
-Playwright (whose e2e tests CI does not run) wait for a manual merge.
+themselves once CI passes, including Playwright, since CI runs the e2e
+tests; major updates and the Go toolchain wait for a manual merge.
 The [Dependency Dashboard](https://github.com/jchonig/allstar-yaamon/issues/48)
 lists everything pending.
 

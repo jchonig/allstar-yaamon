@@ -279,7 +279,7 @@
           <th onclick="setSort('callsign')" class="sort-col">Callsign <i class="bi bi-chevron-expand sort-icon"></i></th>
           <th class="d-none d-md-table-cell">Description</th>
           <th class="d-none d-md-table-cell">Location</th>
-          <th onclick="setSort('tx')" class="sort-col" title="Total TX keyups">TX <i class="bi bi-chevron-expand sort-icon"></i></th>
+          <th onclick="setSort('tx')" class="sort-col d-none d-sm-table-cell" title="Total TX keyups">TX <i class="bi bi-chevron-expand sort-icon"></i></th>
           <th onclick="setSort('lcnt')" class="sort-col" title="Connected links">Links <i class="bi bi-chevron-expand sort-icon"></i></th>
           <th class="text-end">Action</th>
         </tr>
@@ -599,7 +599,7 @@ function renderFavs() {
       <td>${call !== '—' ? `<span class="qrz-tip" data-callsign="${esc(call)}" data-node-num="${esc(f.node_number)}">${esc(call)}</span>` : '—'}</td>
       <td class="text-truncate d-none d-md-table-cell" style="max-width:200px" title="${esc(desc)}">${esc(desc)}</td>
       <td class="text-truncate d-none d-md-table-cell" style="max-width:150px" title="${esc(loc)}">${esc(loc)}</td>
-      <td class="text-nowrap">${txTime}</td>
+      <td class="text-nowrap d-none d-sm-table-cell">${txTime}</td>
       ${lcntCell(f.node_number, lcnt)}
       <td class="text-end text-nowrap">${actionCell(f.node_number, f.id)}</td>
     </tr>`;

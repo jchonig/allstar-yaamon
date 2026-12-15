@@ -3,7 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   timeout: 30_000,
-  retries: process.env.CI ? 2 : 0,
+  // One retry in CI; a test that passes on retry is reported as flaky.
+  retries: process.env.CI ? 1 : 0,
   workers: 1, // serial — tests share server state
   reporter: [['list'], ['html', { open: 'never' }]],
 
