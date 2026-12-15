@@ -33,11 +33,17 @@ Runs on every pull request and every push to `main`.
 
 ### Branch protection
 
-`main` requires the `gate` check to pass before a pull request can
-merge; it is the only required check, so skipped jobs never block a
-merge. The branch need not be up to date with `main` first, so
-Renovate pull requests don't need rebasing to merge. Admins can bypass
-the requirement (`enforce_admins` is off) for emergencies.
+`main` is protected by a repository ruleset named `main` (Settings →
+Rules → Rulesets):
+
+- The `gate` check must pass before a pull request can merge. It is
+  the only required check, so skipped jobs never block a merge.
+- The branch need not be up to date with `main` first, so Renovate
+  pull requests don't need rebasing to merge.
+- Force pushes and deleting `main` are blocked.
+- Repository admins can bypass every rule, including force pushing,
+  for emergencies. Other collaborators and apps such as Renovate
+  cannot.
 
 If a job is renamed or added, add it to the `gate` job's `needs` list;
 a job missing from it is not enforced.
