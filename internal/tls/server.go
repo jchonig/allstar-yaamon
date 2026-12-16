@@ -13,6 +13,8 @@ import (
 	"math/big"
 	"net"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	"allstar-yaamon/internal/config"
@@ -65,13 +67,16 @@ func RedirectHandler(httpsPort int) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host, _, err := net.SplitHostPort(r.Host)
 		if err != nil {
-			host = r.Host
+			host = strings.TrimSuffix(strings.TrimPrefix(r.Host, "["), "]")
 		}
-		target := "https://" + host
+		// JoinHostPort brackets IPv6 literals; with the default port the
+		// brackets are added by hand.
 		if httpsPort != 443 {
-			target += fmt.Sprintf(":%d", httpsPort)
+			host = net.JoinHostPort(host, strconv.Itoa(httpsPort))
+		} else if strings.Contains(host, ":") {
+			host = "[" + host + "]"
 		}
-		target += r.RequestURI
+		target := "https://" + host + r.RequestURI
 		http.Redirect(w, r, target, http.StatusMovedPermanently)
 	})
 }

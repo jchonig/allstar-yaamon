@@ -50,10 +50,12 @@ func (b *Broker) HasSubscribers(topicID int64) bool {
 
 // Publish sends data to all current subscribers of topicID (non-blocking; slow clients are dropped).
 func (b *Broker) Publish(topicID int64, data []byte) {
+	// Hold the read lock while sending: unsubscribing takes the write lock
+	// before closing a channel, so no send can reach a closed channel. The
+	// sends never block.
 	b.mu.RLock()
-	subs := b.topics[topicID]
-	b.mu.RUnlock()
-	for ch := range subs {
+	defer b.mu.RUnlock()
+	for ch := range b.topics[topicID] {
 		select {
 		case ch <- data:
 		default:

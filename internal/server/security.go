@@ -14,6 +14,12 @@ var nodeNumberRE = regexp.MustCompile(`^\d{4,10}$`)
 // validNodeNumber reports whether s is a valid AllStar node number.
 func validNodeNumber(s string) bool { return nodeNumberRE.MatchString(s) }
 
+// linkIDRE matches a link as Asterisk lists it: a node number or a
+// callsign.
+var linkIDRE = regexp.MustCompile(`^[A-Za-z0-9]{1,16}$`)
+
+func validLinkID(s string) bool { return linkIDRE.MatchString(s) }
+
 // --- HSTS middleware ---
 
 // hstsMiddleware sets Strict-Transport-Security on every response.

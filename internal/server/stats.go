@@ -451,7 +451,7 @@ func (s *Server) handleConnect(w http.ResponseWriter, r *http.Request) {
 		Mode      string `json:"mode"`      // see ilinkMap below
 		Exclusive bool   `json:"exclusive"` // disconnect all others first
 	}
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Target == "" {
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || !validNodeNumber(body.Target) {
 		http.Error(w, "body must be {\"target\":\"NNNNN\"}", http.StatusBadRequest)
 		return
 	}
@@ -523,6 +523,12 @@ func (s *Server) handleDisconnect(w http.ResponseWriter, r *http.Request) {
 	// An empty body is valid and means disconnect all.
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
 		http.Error(w, "invalid JSON body", http.StatusBadRequest)
+		return
+	}
+
+	// Links can be node numbers or, for IAXRPT clients, callsigns.
+	if body.Target != "" && !validLinkID(body.Target) {
+		http.Error(w, "target must be a node number or callsign", http.StatusBadRequest)
 		return
 	}
 

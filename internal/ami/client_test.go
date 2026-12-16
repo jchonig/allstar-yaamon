@@ -263,3 +263,18 @@ func TestNextActionIDUnique(t *testing.T) {
 		seen[id] = true
 	}
 }
+
+func TestWriteActionRejectsLineBreaks(t *testing.T) {
+	for _, h := range []map[string]string{
+		{"Action": "Command", "Command": "rpt cmd 1000 ilink 3 2000\r\n\r\nAction: Originate"},
+		{"Action": "Command", "Command": "x\nAction: Originate"},
+		{"Action": "Command\r\nOriginate"},
+		{"Action": "Ping", "X\r\nAction": "Originate"},
+	} {
+		// The check runs before anything is written, so no connection is
+		// needed.
+		if err := writeAction(nil, h); err == nil {
+			t.Errorf("writeAction(%q) succeeded", h)
+		}
+	}
+}
