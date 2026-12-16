@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -105,5 +106,25 @@ func TestMiddleware(t *testing.T) {
 	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
 	if got != nil {
 		t.Fatalf("session %+v, want nil", got)
+	}
+}
+
+// The login redirect carries the whole original URI, query included, as
+// one escaped next parameter.
+func TestLoginRedirectEscapesNext(t *testing.T) {
+	m := newManager()
+	h := m.RequirePermission("readonly")(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Fatal("handler reached without a session")
+	}))
+	const orig = "/graph/2000?from=a&to=b"
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", orig, nil))
+	loc, err := url.Parse(w.Header().Get("Location"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := loc.Query()
+	if got := q.Get("next"); got != orig || len(q) != 1 {
+		t.Fatalf("Location %q: next %q, params %v", w.Header().Get("Location"), got, q)
 	}
 }

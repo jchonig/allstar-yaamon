@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -184,7 +185,7 @@ func (m *Manager) RequirePermission(minPerm string) func(http.Handler) http.Hand
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			s := FromContext(r.Context())
 			if s == nil {
-				http.Redirect(w, r, m.loginURL+"?next="+r.URL.RequestURI(), http.StatusSeeOther)
+				http.Redirect(w, r, m.loginURL+"?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
 				return
 			}
 			if !permissionAtLeast(s.Permission, minPerm) {
