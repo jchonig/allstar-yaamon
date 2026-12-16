@@ -202,7 +202,7 @@ func TestSetupGuard(t *testing.T) {
 		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
 		return w
 	}
-	for _, p := range []string{"/bp/setup", "/health", "/bp/static/app.css"} {
+	for _, p := range []string{"/bp/setup", "/bp/health", "/bp/favicon.ico", "/bp/favicon.png", "/bp/static/app.css"} {
 		wantStatus(t, serve(p), http.StatusTeapot)
 	}
 	wantRedirect(t, serve("/bp/dashboard"), http.StatusFound, "/bp/setup")
