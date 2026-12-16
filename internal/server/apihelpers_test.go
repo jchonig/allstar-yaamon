@@ -43,6 +43,19 @@ func newAPIEnv(t *testing.T) *apiEnv {
 	return &apiEnv{t: t, s: s, db: database, mgr: mgr}
 }
 
+// node creates a node and returns it.
+func (e *apiEnv) node(name, number string) *db.Node {
+	e.t.Helper()
+	n, err := e.db.CreateNode(context.Background(), db.Node{
+		Name: name, NodeNumber: number, AMIHost: "127.0.0.1", AMIPort: 5038,
+		AMIUser: "admin", AMIPass: "secret",
+	})
+	if err != nil {
+		e.t.Fatalf("CreateNode: %v", err)
+	}
+	return n
+}
+
 // req builds a request as the given permission level, with a JSON body
 // when body is not nil, and chi URL parameters as key/value pairs.
 func (e *apiEnv) req(perm, method, target string, body any, params ...string) *http.Request {
@@ -77,12 +90,25 @@ func call(h http.HandlerFunc, r *http.Request) *httptest.ResponseRecorder {
 	return w
 }
 
+// decode unmarshals the recorder's body into v.
+func decode(t *testing.T, w *httptest.ResponseRecorder, v any) {
+	t.Helper()
+	if err := json.Unmarshal(w.Body.Bytes(), v); err != nil {
+		t.Fatalf("decoding %q: %v", w.Body.String(), err)
+	}
+}
+
 // wantStatus fails the test when w's status is not want.
 func wantStatus(t *testing.T, w *httptest.ResponseRecorder, want int) {
 	t.Helper()
 	if w.Code != want {
 		t.Fatalf("status %d, want %d; body %q", w.Code, want, w.Body.String())
 	}
+}
+
+// nodeWithPort returns a disabled node whose AMI endpoint is 127.0.0.1:port.
+func nodeWithPort(name, number string, port int) db.Node {
+	return db.Node{Name: name, NodeNumber: number, AMIHost: "127.0.0.1", AMIPort: port, AMIUser: "u", AMIPass: "p"}
 }
 
 // fakeAMI is an AMI endpoint on 127.0.0.1 that accepts any login and

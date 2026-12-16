@@ -2,9 +2,12 @@ package aslstats
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"runtime"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -274,5 +277,134 @@ func TestRateLimiterStartsNoGoroutines(t *testing.T) {
 	if after := runtime.NumGoroutine(); after > before+5 {
 		t.Errorf("goroutines %d -> %d after creating 50 limiters; each one leaks a goroutine",
 			before, after)
+	}
+}
+
+// statsServer answers /api/stats/{node} with a callsign derived from the
+// node number and counts the requests it serves.
+func statsServer(t *testing.T, hits *atomic.Int32) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		node := strings.TrimPrefix(r.URL.Path, "/api/stats/")
+		if r.Header.Get("User-Agent") != "YAAMon/1.0" {
+			t.Errorf("User-Agent %q", r.Header.Get("User-Agent"))
+		}
+		_, _ = fmt.Fprintf(w, `{"node":{"callsign":"C%s"},"stats":{"data":{"links":0}}}`, node)
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestNewDefaults(t *testing.T) {
+	f := New("")
+	if f.baseURL != DefaultBaseURL {
+		t.Errorf("baseURL %q, want %q", f.baseURL, DefaultBaseURL)
+	}
+	if f.client.Timeout == 0 || f.limiter == nil {
+		t.Error("New left the client timeout or limiter unset")
+	}
+	if g := New("http://example.test"); g.baseURL != "http://example.test" {
+		t.Errorf("baseURL %q", g.baseURL)
+	}
+}
+
+func TestStale(t *testing.T) {
+	if (NodeStats{FetchedAt: time.Now()}).Stale() {
+		t.Error("fresh stats reported stale")
+	}
+	if !(NodeStats{FetchedAt: time.Now().Add(-2 * time.Minute)}).Stale() {
+		t.Error("two-minute-old stats not reported stale")
+	}
+}
+
+func TestFetchAll(t *testing.T) {
+	var hits atomic.Int32
+	f := newTestFetcher(statsServer(t, &hits))
+	if got := f.FetchAll(context.Background(), nil); got != nil {
+		t.Fatalf("FetchAll(nil) = %v, want nil", got)
+	}
+	got := f.FetchAll(context.Background(), []string{"1001", "1002", "1003"})
+	if len(got) != 3 {
+		t.Fatalf("%d results, want 3", len(got))
+	}
+	for _, n := range []string{"1001", "1002", "1003"} {
+		if got[n].Callsign != "C"+n {
+			t.Errorf("node %s callsign %q", n, got[n].Callsign)
+		}
+	}
+}
+
+func TestFetchAllStopsWhenContextDone(t *testing.T) {
+	var hits atomic.Int32
+	f := newTestFetcher(statsServer(t, &hits))
+	f.limiter = newRateLimiter(1) // one token, then a minute's wait
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	got := f.FetchAll(ctx, []string{"1", "2", "3"})
+	if len(got) != 1 || hits.Load() != 1 {
+		t.Fatalf("%d results and %d requests, want 1 and 1", len(got), hits.Load())
+	}
+}
+
+func TestFetchDirect(t *testing.T) {
+	var hits atomic.Int32
+	f := newTestFetcher(statsServer(t, &hits))
+	if got := f.FetchDirect(context.Background(), nil, 5, 2); got != nil {
+		t.Fatalf("FetchDirect(nil) = %v, want nil", got)
+	}
+	got := f.FetchDirect(context.Background(), []string{"1", "2", "3", "4"}, 3, 2)
+	if len(got) != 3 || hits.Load() != 3 {
+		t.Fatalf("%d results and %d requests, want 3 and 3 (maxNodes)", len(got), hits.Load())
+	}
+	for _, n := range []string{"1", "2", "3"} {
+		if got[n].Callsign != "C"+n {
+			t.Errorf("node %s callsign %q", n, got[n].Callsign)
+		}
+	}
+}
+
+func TestFetchDecodeError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("not json"))
+	}))
+	defer srv.Close()
+	if s := newTestFetcher(srv).Fetch(context.Background(), "1"); s.Error == "" {
+		t.Fatal("no error for an undecodable response")
+	}
+}
+
+func TestFetchConnectionError(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	f := newTestFetcher(srv)
+	srv.Close()
+	s := f.Fetch(context.Background(), "1")
+	if s.Error == "" || s.NodeNumber != "1" || s.FetchedAt.IsZero() {
+		t.Fatalf("got %+v, want an error result for node 1", s)
+	}
+}
+
+func TestFetchBadURL(t *testing.T) {
+	f := &Fetcher{baseURL: "http://bad host", client: http.DefaultClient, limiter: newRateLimiter(10)}
+	if s := f.Fetch(context.Background(), "1"); s.Error == "" {
+		t.Fatal("no error for an invalid URL")
+	}
+	if _, err := f.FetchBulk(context.Background()); err == nil {
+		t.Fatal("FetchBulk: no error for an invalid URL")
+	}
+}
+
+func TestFetchBulkErrors(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("[1,2]"))
+	}))
+	defer srv.Close()
+	if _, err := newTestFetcher(srv).FetchBulk(context.Background()); err == nil {
+		t.Fatal("no error for an undecodable bulk response")
+	}
+	f := newTestFetcher(srv)
+	srv.Close()
+	if _, err := f.FetchBulk(context.Background()); err == nil {
+		t.Fatal("no error when the server is down")
 	}
 }
