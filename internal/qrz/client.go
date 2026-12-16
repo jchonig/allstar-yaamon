@@ -154,8 +154,8 @@ func (c *Client) fetch(ctx context.Context, callsign string) (Record, error) {
 		c.mu.Lock()
 		c.sessionKey = ""
 		c.mu.Unlock()
-		key, err2 := c.ensureSession(ctx)
-		if err2 != nil {
+		key, err := c.ensureSession(ctx)
+		if err != nil {
 			return Record{}, err
 		}
 		return c.lookupCallsign(ctx, key, callsign)

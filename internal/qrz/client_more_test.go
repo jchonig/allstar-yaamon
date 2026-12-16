@@ -78,3 +78,30 @@ func TestSplitName(t *testing.T) {
 		}
 	}
 }
+
+// When the session expires and logging in again fails, the error says
+// why the login failed.
+func TestReloginErrorIsReported(t *testing.T) {
+	logins := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Query().Get("username") != "" && logins == 0:
+			logins++
+			_, _ = w.Write([]byte(`<QRZDatabase><Session><Key>k1</Key></Session></QRZDatabase>`))
+		case r.URL.Query().Get("username") != "":
+			logins++
+			_, _ = w.Write([]byte(`<QRZDatabase><Session><Error>Username/password incorrect</Error></Session></QRZDatabase>`))
+		default:
+			// Lookup without a key in the reply: the session is gone.
+			_, _ = w.Write([]byte(`<QRZDatabase><Session><Error>Session Timeout</Error></Session></QRZDatabase>`))
+		}
+	}))
+	defer srv.Close()
+	_, err := newTestClient(srv).Lookup(context.Background(), "W1AW", nil)
+	if err == nil || !strings.Contains(err.Error(), "Username/password incorrect") {
+		t.Fatalf("err = %v, want the re-login failure", err)
+	}
+	if logins != 2 {
+		t.Fatalf("%d logins, want 2", logins)
+	}
+}
