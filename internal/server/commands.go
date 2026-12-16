@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/go-chi/chi/v5"
 
@@ -135,7 +136,17 @@ func (s *Server) handleAPIRunCommand(w http.ResponseWriter, r *http.Request) {
 	if body.Args == nil {
 		body.Args = map[string]string{}
 	}
+	for _, a := range cmd.Args {
+		if a.Type == "node_number" && !validNodeNumber(body.Args[a.Name]) {
+			http.Error(w, a.Label+" must be a node number", http.StatusBadRequest)
+			return
+		}
+	}
 	for k, v := range body.Args {
+		if strings.ContainsFunc(v, unicode.IsControl) {
+			http.Error(w, "command arguments must not contain control characters", http.StatusBadRequest)
+			return
+		}
 		resolved = strings.ReplaceAll(resolved, "{"+k+"}", v)
 	}
 

@@ -164,9 +164,16 @@ func (c *Client) SendActionWait(headers map[string]string, timeout time.Duration
 	}
 }
 
-// writeAction serialises an AMI action block to the connection.
+// writeAction serialises an AMI action block to the connection. It refuses
+// header names or values that contain CR or LF, which would end the block
+// early and let the rest be read as another action.
 // The Action header is always written first as required by the AMI protocol.
 func writeAction(conn net.Conn, headers map[string]string) error {
+	for k, v := range headers {
+		if strings.ContainsAny(k, "\r\n") || strings.ContainsAny(v, "\r\n") {
+			return fmt.Errorf("AMI header %q contains a line break", k)
+		}
+	}
 	var sb strings.Builder
 	// Action must be the first header per the AMI protocol spec.
 	if v, ok := headers["Action"]; ok {

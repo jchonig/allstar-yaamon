@@ -44,7 +44,7 @@ a modal; commands that produce no output (announcements, control) show a
 | ------- | ------------- |
 | `name` | Placeholder key used in `cmd` (e.g. `target` matches `{target}`) |
 | `label` | Human-readable label shown in the UI input |
-| `type` | `node_number` (numeric keyboard on mobile) or `string` |
+| `type` | `node_number` (4–10 digits, numeric keyboard on mobile) or `string` |
 
 ## Configuration example
 
@@ -163,8 +163,10 @@ string** (`SHA-256("{index}:{cmd_template}")[:16]`). The server:
    after a config reload).
 3. Verifies the requesting user's session permission meets the command's `role`.
 4. Substitutes `{node}` with the node's number from the database.
-5. Substitutes any user-supplied `{arg}` values.
-6. Rejects the request if any `{placeholder}` remains after substitution.
+5. Rejects `node_number` arguments that aren't 4–10 digits, and any
+   argument containing a control character such as a line break.
+6. Substitutes any user-supplied `{arg}` values.
+7. Rejects the request if any `{placeholder}` remains after substitution.
 
 The **Functions button is disabled** when AMI is disconnected, so commands are
 never sent to an unreachable node.
