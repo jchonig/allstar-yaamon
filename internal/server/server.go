@@ -2,7 +2,6 @@ package server
 
 import (
 	"context"
-	"embed"
 	"encoding/base64"
 	"fmt"
 	"html/template"
@@ -43,7 +42,7 @@ type nodeDBer interface {
 
 type Server struct {
 	cfg          *config.Config
-	webFS        embed.FS
+	webFS        fs.FS
 	db           *db.DB
 	sessions     *auth.Manager
 	amiMgr       *ami.Manager
@@ -79,7 +78,7 @@ func (s *Server) url(path string) string {
 	return s.cfg.Server.BasePath + path
 }
 
-func New(cfg *config.Config, database *db.DB, webFS embed.FS) (*Server, error) {
+func New(cfg *config.Config, database *db.DB, webFS fs.FS) (*Server, error) {
 	s := &Server{cfg: cfg, db: database, webFS: webFS}
 	if err := s.initSessions(); err != nil {
 		return nil, fmt.Errorf("session manager: %w", err)
@@ -231,7 +230,19 @@ func (s *Server) render(w http.ResponseWriter, page string, data any) {
 	}
 }
 
+// Run serves until SIGINT or SIGTERM.
 func (s *Server) Run() error {
+	handler, err := s.Handler()
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return s.serve(ctx, handler)
+}
+
+// Handler returns the router with every route and middleware.
+func (s *Server) Handler() (http.Handler, error) {
 	r := chi.NewRouter()
 	// First, so the logger, CSRF check and proxy auth only see forwarded and
 	// identity headers that came from a trusted proxy.
@@ -251,7 +262,7 @@ func (s *Server) Run() error {
 	// Static files (served before auth middleware so login page CSS loads)
 	staticFS, err := fs.Sub(s.webFS, "web/static")
 	if err != nil {
-		return fmt.Errorf("web/static embed: %w", err)
+		return nil, fmt.Errorf("web/static embed: %w", err)
 	}
 	r.Handle("/static/*", http.StripPrefix(s.cfg.Server.BasePath+"/static/", http.FileServer(http.FS(staticFS))))
 
@@ -355,12 +366,13 @@ func (s *Server) Run() error {
 		root := chi.NewRouter()
 		root.Get("/health", s.handleHealth)
 		root.Mount(bp, r)
-		return s.listenAndServe(root)
+		return root, nil
 	}
-	return s.listenAndServe(r)
+	return r, nil
 }
 
-func (s *Server) listenAndServe(handler http.Handler) error {
+// serve starts the pollers and listeners and shuts down when ctx is done.
+func (s *Server) serve(ctx context.Context, handler http.Handler) error {
 	if err := checkPlaintextSafety(s.cfg); err != nil {
 		return err
 	}
@@ -369,9 +381,6 @@ func (s *Server) listenAndServe(handler http.Handler) error {
 	if err != nil {
 		return fmt.Errorf("TLS config: %w", err)
 	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	s.startStatsPoller(ctx)
 	s.startLinksPoller(ctx)

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -36,6 +37,7 @@ func newAPIEnv(t *testing.T) *apiEnv {
 	t.Helper()
 	s, database, mgr := newProfileTestServer(t)
 	s.nodeDB = &stubAstDB{nodes: map[string]astdb.Node{}}
+	s.webFS = fstest.MapFS{} // no templates or static files
 	s.amiMgr = ami.NewManager()
 	t.Cleanup(s.amiMgr.Shutdown)
 	s.sseBroker = sse.NewBroker()

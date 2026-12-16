@@ -140,14 +140,18 @@ func (l *loginLimiter) RecordSuccess(ip string) {
 // sweep periodically removes expired records to keep memory bounded.
 func (l *loginLimiter) sweep() {
 	t := time.NewTicker(5 * time.Minute)
-	for range t.C {
-		l.mu.Lock()
-		now := time.Now()
-		for ip, rec := range l.records {
-			if now.After(rec.resetAt) {
-				delete(l.records, ip)
-			}
+	for now := range t.C {
+		l.prune(now)
+	}
+}
+
+// prune removes records whose window ended before now.
+func (l *loginLimiter) prune(now time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for ip, rec := range l.records {
+		if now.After(rec.resetAt) {
+			delete(l.records, ip)
 		}
-		l.mu.Unlock()
 	}
 }
