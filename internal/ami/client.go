@@ -237,15 +237,21 @@ func (c *Client) reconnectLoop(ctx context.Context) {
 }
 
 // dialAMI opens a TCP connection to host:port, resolving .local names via mDNS.
+// Resolvers for .local hosts; tests replace them.
+var (
+	resolveMDNS = mdns.Resolve
+	lookupHost  = net.DefaultResolver.LookupHost
+)
+
 func dialAMI(ctx context.Context, host string, port int, timeout time.Duration) (net.Conn, error) {
 	resolved := host
 	if mdns.IsLocal(host) {
-		ip, err := mdns.Resolve(ctx, host)
+		ip, err := resolveMDNS(ctx, host)
 		if err != nil {
 			// Fall back to the system resolver — Docker on macOS and systems
 			// with systemd-resolved or avahi can resolve .local via regular DNS.
 			slog.Debug("mDNS lookup failed, trying system resolver", "host", host, "err", err)
-			addrs, dnsErr := net.DefaultResolver.LookupHost(ctx, host)
+			addrs, dnsErr := lookupHost(ctx, host)
 			if dnsErr != nil || len(addrs) == 0 {
 				return nil, fmt.Errorf("mDNS lookup %q: %w", host, err)
 			}

@@ -3,7 +3,6 @@ package yaamon
 import (
 	"context"
 	"fmt"
-	"os"
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
@@ -43,7 +42,7 @@ var userListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+		tw := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 2, ' ', 0)
 		_, _ = fmt.Fprintln(tw, "ID\tUSERNAME\tPERMISSION")
 		for _, u := range users {
 			_, _ = fmt.Fprintf(tw, "%d\t%s\t%s\n", u.ID, u.Username, u.Permission)
@@ -84,7 +83,7 @@ var userAddCmd = &cobra.Command{
 		if err != nil {
 			return fmt.Errorf("create user: %w", err)
 		}
-		fmt.Printf("Created user %s (id=%d, permission=%s)\n", u.Username, u.ID, u.Permission)
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Created user %s (id=%d, permission=%s)\n", u.Username, u.ID, u.Permission)
 		return nil
 	},
 }
@@ -120,7 +119,7 @@ var userPasswdCmd = &cobra.Command{
 		if err := database.UpdateUserPassword(context.Background(), u.ID, hash); err != nil {
 			return fmt.Errorf("update password: %w", err)
 		}
-		fmt.Printf("Password updated for %s\n", u.Username)
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Password updated for %s\n", u.Username)
 		return nil
 	},
 }
@@ -149,7 +148,7 @@ var userPermissionCmd = &cobra.Command{
 		if err := database.UpdateUserPermission(context.Background(), u.ID, perm); err != nil {
 			return fmt.Errorf("update permission: %w", err)
 		}
-		fmt.Printf("Permission for %s updated to %s\n", u.Username, perm)
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Permission for %s updated to %s\n", u.Username, perm)
 		return nil
 	},
 }
@@ -180,7 +179,7 @@ var userDeleteCmd = &cobra.Command{
 		if err := database.DeleteUser(context.Background(), u.ID); err != nil {
 			return fmt.Errorf("delete user: %w", err)
 		}
-		fmt.Printf("Deleted user %s\n", u.Username)
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Deleted user %s\n", u.Username)
 		return nil
 	},
 }

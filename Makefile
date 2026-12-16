@@ -45,7 +45,7 @@ TRIVY := docker run --rm \
 # the total is the same locally and in CI.
 # Raise COVERAGE_MIN whenever coverage goes up.
 COVER_DIR    := test/coverage
-COVERAGE_MIN := 85
+COVERAGE_MIN := 90
 
 # Image the integration targets run; coverage-all swaps in an
 # instrumented build and mounts GOCOVERDIR into the container.

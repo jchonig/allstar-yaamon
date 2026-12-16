@@ -3,7 +3,6 @@ package yaamon
 import (
 	"context"
 	"fmt"
-	"os"
 	"strconv"
 	"text/tabwriter"
 
@@ -53,7 +52,7 @@ var nodeListCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+		tw := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 2, ' ', 0)
 		_, _ = fmt.Fprintln(tw, "ID\tNAME\tNODE#\tAMI HOST\tPORT\tUSER\tENABLED")
 		for _, n := range nodes {
 			_, _ = fmt.Fprintf(tw, "%d\t%s\t%s\t%s\t%d\t%s\t%v\n",
@@ -93,7 +92,7 @@ var nodeAddCmd = &cobra.Command{
 		if err != nil {
 			return fmt.Errorf("create node: %w", err)
 		}
-		fmt.Printf("Created node %s (id=%d, node#=%s)\n", n.Name, n.ID, n.NodeNumber)
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Created node %s (id=%d, node#=%s)\n", n.Name, n.ID, n.NodeNumber)
 		return nil
 	},
 }
@@ -140,7 +139,7 @@ var nodeEditCmd = &cobra.Command{
 		if err := database.UpdateNode(context.Background(), *n); err != nil {
 			return fmt.Errorf("update node: %w", err)
 		}
-		fmt.Printf("Updated node %s (id=%d)\n", n.Name, n.ID)
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Updated node %s (id=%d)\n", n.Name, n.ID)
 		return nil
 	},
 }
@@ -183,7 +182,7 @@ func setNodeEnabled(enabled bool) func(*cobra.Command, []string) error {
 		if !enabled {
 			state = "disabled"
 		}
-		fmt.Printf("Node %s (id=%d) %s\n", n.Name, n.ID, state)
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Node %s (id=%d) %s\n", n.Name, n.ID, state)
 		return nil
 	}
 }
@@ -210,7 +209,7 @@ var nodeDeleteCmd = &cobra.Command{
 		if err := database.DeleteNode(context.Background(), id); err != nil {
 			return fmt.Errorf("delete node: %w", err)
 		}
-		fmt.Printf("Deleted node %s (id=%d)\n", n.Name, id)
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Deleted node %s (id=%d)\n", n.Name, id)
 		return nil
 	},
 }
@@ -242,7 +241,7 @@ var nodeTestCmd = &cobra.Command{
 		if err := ami.TestConnection(n.AMIHost, n.AMIPort, n.AMIUser, n.AMIPass); err != nil {
 			return fmt.Errorf("connection failed: %w", err)
 		}
-		fmt.Printf("AMI connection to %s (%s:%d) OK\n", n.Name, n.AMIHost, n.AMIPort)
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "AMI connection to %s (%s:%d) OK\n", n.Name, n.AMIHost, n.AMIPort)
 		return nil
 	},
 }

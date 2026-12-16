@@ -13,11 +13,11 @@ import (
 	"golang.org/x/net/dns/dnsmessage"
 )
 
-const (
-	mdnsGroup   = "224.0.0.251"
-	mdnsPort    = 5353
-	mdnsTimeout = 2 * time.Second
-)
+const mdnsTimeout = 2 * time.Second
+
+// dest is where queries go: the mDNS multicast group. Tests point it at
+// a local responder.
+var dest = &net.UDPAddr{IP: net.IPv4(224, 0, 0, 251), Port: 5353}
 
 // IsLocal reports whether host is a .local mDNS name (case-insensitive,
 // optional trailing dot tolerated).
@@ -46,8 +46,7 @@ func Resolve(ctx context.Context, host string) (net.IP, error) {
 	}
 	conn.SetDeadline(deadline) //nolint:errcheck
 
-	dst := &net.UDPAddr{IP: net.ParseIP(mdnsGroup), Port: mdnsPort}
-	if _, err := conn.WriteTo(pkt, dst); err != nil {
+	if _, err := conn.WriteTo(pkt, dest); err != nil {
 		return nil, fmt.Errorf("mdns: send: %w", err)
 	}
 

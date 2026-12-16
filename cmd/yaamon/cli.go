@@ -2,7 +2,7 @@ package yaamon
 
 import (
 	"context"
-	"embed"
+	"io/fs"
 	"fmt"
 	"log/slog"
 	"os"
@@ -18,15 +18,16 @@ import (
 
 var (
 	cfgFile string
-	webFS   embed.FS
+	webFS   fs.FS
+	exit    = os.Exit // replaced in tests
 )
 
 // Execute is called from main with the embedded web FS.
-func Execute(fs embed.FS) {
-	webFS = fs
+func Execute(files fs.FS) {
+	webFS = files
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		exit(1)
 	}
 }
 
@@ -109,7 +110,7 @@ func runApply(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	fmt.Println(report)
+	_, _ = fmt.Fprintln(cmd.OutOrStdout(), report)
 	return nil
 }
 
@@ -187,7 +188,7 @@ func runBackup(cmd *cobra.Command, args []string) error {
 	if err := os.WriteFile(outPath, data, 0600); err != nil {
 		return fmt.Errorf("write: %w", err)
 	}
-	fmt.Printf("Backup written to %s (%d bytes, encrypted=%v)\n", outPath, len(data), manifest.Encrypted)
+	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Backup written to %s (%d bytes, encrypted=%v)\n", outPath, len(data), manifest.Encrypted)
 	return nil
 }
 
@@ -215,8 +216,8 @@ func runRestore(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return fmt.Errorf("restore: %w", err)
 	}
-	fmt.Printf("Restore complete. Pre-restore backup saved to %s\n", preRestorePath)
-	fmt.Println("Restart the server to use the restored database.")
+	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Restore complete. Pre-restore backup saved to %s\n", preRestorePath)
+	_, _ = fmt.Fprintln(cmd.OutOrStdout(), "Restart the server to use the restored database.")
 	return nil
 }
 
@@ -229,13 +230,13 @@ func runInspect(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("Format:         %s v%d\n", manifest.Format, manifest.FormatVersion)
-	fmt.Printf("App Version:    %s\n", manifest.AppVersion)
-	fmt.Printf("Schema Version: %d\n", manifest.SchemaVersion)
-	fmt.Printf("Created At:     %s\n", manifest.CreatedAt.Local().Format("2006-01-02 15:04:05 MST"))
-	fmt.Printf("Hostname:       %s\n", manifest.Hostname)
-	fmt.Printf("Encrypted:      %v\n", manifest.Encrypted)
-	fmt.Printf("Contents:       %d nodes, %d favorites, %d users, %d configs\n",
+	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Format:         %s v%d\n", manifest.Format, manifest.FormatVersion)
+	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "App Version:    %s\n", manifest.AppVersion)
+	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Schema Version: %d\n", manifest.SchemaVersion)
+	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Created At:     %s\n", manifest.CreatedAt.Local().Format("2006-01-02 15:04:05 MST"))
+	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Hostname:       %s\n", manifest.Hostname)
+	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Encrypted:      %v\n", manifest.Encrypted)
+	_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Contents:       %d nodes, %d favorites, %d users, %d configs\n",
 		manifest.Contents.Nodes, manifest.Contents.Favorites,
 		manifest.Contents.Users, manifest.Contents.Configs)
 	return nil
