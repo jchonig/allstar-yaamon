@@ -34,9 +34,18 @@ type nodeInput struct {
 	AMIPort     int    `json:"ami_port"`
 	AMIUser     string `json:"ami_user"`
 	AMIPass     string `json:"ami_pass"`
-	Enabled     bool   `json:"enabled"`
-	Description string `json:"description"`
-	Location    string `json:"location"`
+	// Pointers so an update can tell an omitted field from an empty one.
+	Enabled     *bool   `json:"enabled"`
+	Description *string `json:"description"`
+	Location    *string `json:"location"`
+}
+
+// valueOr returns *p, or def when p is nil.
+func valueOr[T any](p *T, def T) T {
+	if p == nil {
+		return def
+	}
+	return *p
 }
 
 func (s *Server) nodeToJSON(n db.Node) nodeJSON {
@@ -100,9 +109,9 @@ func (s *Server) handleAPICreateNode(w http.ResponseWriter, r *http.Request) {
 		AMIPort:     in.AMIPort,
 		AMIUser:     in.AMIUser,
 		AMIPass:     in.AMIPass,
-		Enabled:     in.Enabled,
-		Description: in.Description,
-		Location:    in.Location,
+		Enabled:     valueOr(in.Enabled, false),
+		Description: valueOr(in.Description, ""),
+		Location:    valueOr(in.Location, ""),
 	})
 	if err != nil {
 		http.Error(w, "create node: "+err.Error(), http.StatusInternalServerError)
@@ -167,9 +176,9 @@ func (s *Server) handleAPIUpdateNode(w http.ResponseWriter, r *http.Request) {
 		AMIPort:     in.AMIPort,
 		AMIUser:     in.AMIUser,
 		AMIPass:     amiPass,
-		Enabled:     in.Enabled,
-		Description: in.Description,
-		Location:    in.Location,
+		Enabled:     valueOr(in.Enabled, existing.Enabled),
+		Description: valueOr(in.Description, existing.Description),
+		Location:    valueOr(in.Location, existing.Location),
 	}
 	if err := s.db.UpdateNode(r.Context(), updated); err != nil {
 		http.Error(w, "update node: "+err.Error(), http.StatusInternalServerError)

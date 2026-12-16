@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"allstar-yaamon/internal/db"
 )
 
 func TestNodesCRUD(t *testing.T) {
@@ -140,5 +142,40 @@ func TestTestNode(t *testing.T) {
 	decode(t, w, &res)
 	if res["ok"] != false || res["error"] == "" {
 		t.Fatalf("result %v, want an error", res)
+	}
+}
+
+// An update keeps enabled, description and location when they are left
+// out, and clears them when sent empty.
+func TestUpdateNodeOmittedFields(t *testing.T) {
+	e := newAPIEnv(t)
+	w := call(e.s.handleAPICreateNode, e.req("admin", "POST", "/", map[string]any{
+		"name": "Home", "node_number": "1000", "enabled": true,
+		"description": "Hub", "location": "Boston",
+	}))
+	wantStatus(t, w, http.StatusCreated)
+	var created nodeJSON
+	decode(t, w, &created)
+	id := itoa(created.ID)
+
+	get := func() *db.Node {
+		t.Helper()
+		n, err := e.db.GetNodeByID(context.Background(), created.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	wantStatus(t, call(e.s.handleAPIUpdateNode, e.req("admin", "PUT", "/",
+		map[string]any{"name": "Renamed"}, "id", id)), http.StatusOK)
+	if n := get(); !n.Enabled || n.Description != "Hub" || n.Location != "Boston" {
+		t.Fatalf("omitted fields changed: %+v", n)
+	}
+
+	wantStatus(t, call(e.s.handleAPIUpdateNode, e.req("admin", "PUT", "/",
+		map[string]any{"enabled": false, "description": "", "location": ""}, "id", id)), http.StatusOK)
+	if n := get(); n.Enabled || n.Description != "" || n.Location != "" {
+		t.Fatalf("fields not cleared: %+v", n)
 	}
 }

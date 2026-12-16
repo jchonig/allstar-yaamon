@@ -72,7 +72,7 @@ unless noted. State-changing requests require a valid CSRF token in the
 | -------- | ------ | ------------- |
 | GET | `/admin/nodes` | Nodes admin page |
 | POST | `/api/nodes` | Create a node |
-| PUT | `/api/nodes/{id}` | Update a node |
+| PUT | `/api/nodes/{id}` | Update a node; omitted fields keep their values |
 | DELETE | `/api/nodes/{id}` | Delete a node |
 | POST | `/api/nodes/{id}/test` | Test AMI connectivity |
 | GET | `/api/nodes/{id}/secret` | Get AMI secret (masked) |
