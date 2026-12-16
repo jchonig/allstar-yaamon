@@ -21,7 +21,7 @@ func (s *Server) serveFavicon(fallback, contentType string) http.HandlerFunc {
 		if err == nil && raw != "" {
 			data, decErr := base64.StdEncoding.DecodeString(raw)
 			if decErr == nil {
-				w.Header().Set("Content-Type", "image/png")
+				w.Header().Set("Content-Type", imageType(data))
 				w.Header().Set("Cache-Control", "public, max-age=3600")
 				w.Write(data) //nolint:errcheck
 				return
@@ -88,3 +88,15 @@ func isICO(b []byte)  bool { return len(b) >= 4 && b[0] == 0x00 && b[1] == 0x00 
 func isJPEG(b []byte) bool { return len(b) >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF }
 func isGIF(b []byte)  bool { return len(b) >= 6 && b[0] == 0x47 && b[1] == 0x49 && b[2] == 0x46 }
 func isWEBP(b []byte) bool { return len(b) >= 12 && b[0] == 0x52 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x46 && b[8] == 0x57 && b[9] == 0x45 && b[10] == 0x42 && b[11] == 0x50 }
+
+// imageType returns the Content-Type for an uploaded favicon.
+func imageType(b []byte) string {
+	switch {
+	case isICO(b):
+		return "image/x-icon"
+	case isJPEG(b):
+		return "image/jpeg"
+	default:
+		return "image/png"
+	}
+}

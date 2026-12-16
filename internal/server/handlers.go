@@ -183,7 +183,7 @@ func (s *Server) handleLoginPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	next := r.FormValue("next")
-	if next == "" || next[0] != '/' {
+	if !localPath(next) {
 		next = s.url("/dashboard")
 	}
 	http.Redirect(w, r, next, http.StatusSeeOther)
@@ -308,4 +308,10 @@ func (s *Server) setupGuard(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// localPath reports whether p is a path on this site. Browsers read
+// "//host" and "/\\host" as links to another host, so those are refused.
+func localPath(p string) bool {
+	return strings.HasPrefix(p, "/") && !strings.HasPrefix(p, "//") && !strings.HasPrefix(p, "/\\")
 }
