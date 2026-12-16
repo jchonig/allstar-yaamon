@@ -293,11 +293,15 @@ func (s *Server) fillNodeInfo(nodes []db.Node) {
 }
 
 // setupGuard redirects every request to /setup when no users exist,
-// except for /setup itself and static assets.
+// except for /setup, /health, the favicons and static assets.
 func (s *Server) setupGuard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == s.url("/setup") || r.URL.Path == "/health" ||
-			strings.HasPrefix(r.URL.Path, s.url("/static/")) {
+		switch r.URL.Path {
+		case s.url("/setup"), s.url("/health"), s.url("/favicon.ico"), s.url("/favicon.png"):
+			next.ServeHTTP(w, r)
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, s.url("/static/")) {
 			next.ServeHTTP(w, r)
 			return
 		}
