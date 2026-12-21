@@ -137,7 +137,10 @@ requests for:
   grouped into one pull request.
 - `@playwright/test` in `e2e/package.json` and the matching
   `PLAYWRIGHT_IMAGE` in the `Makefile`, grouped into one pull request
-  because the image's browsers must match the package version.
+  because the image's browsers must match the package version. The
+  package is pinned to an exact version, not a `^` range: the e2e
+  lockfile is not committed, so a range would let `npm install` pick
+  up a newer release than the image's browsers support.
 - The `alpine` base images in `Dockerfile` and `Dockerfile.release`.
 - `golang.org/x/*` modules, grouped into one pull request.
 - GitHub Actions versions, with minor and patch updates grouped into
