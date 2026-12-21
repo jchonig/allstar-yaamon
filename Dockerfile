@@ -12,7 +12,10 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build ${GO_COVER:+-cover -coverpkg=./...} -ldflags "-s -w -X allstar-yaamon/internal/config.DefaultFooterURL=${REPO_URL}" -o yaamon .
 
 FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
-RUN apk add --no-cache ca-certificates tzdata curl shadow su-exec && \
+# Upgrade base packages so fixes published after the base image was
+# built (e.g. busybox CVE-2026-124747) are included.
+RUN apk upgrade --no-cache && \
+    apk add --no-cache ca-certificates tzdata curl shadow su-exec && \
     adduser -D -s /sbin/nologin -u 1000 yaamon && \
     mkdir -p /etc/yaamon /var/lib/yaamon && \
     chown yaamon:yaamon /etc/yaamon /var/lib/yaamon
