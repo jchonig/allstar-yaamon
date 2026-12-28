@@ -24,7 +24,7 @@ PLAYWRIGHT_IMAGE := mcr.microsoft.com/playwright:v1.66.1-jammy
 
 # Linter images, pinned so local runs, the pre-commit hook and CI agree.
 GOLANGCI_LINT_IMAGE := golangci/golangci-lint:v2.16.0
-MARKDOWNLINT_IMAGE  := davidanson/markdownlint-cli2:v0.24.2
+MARKDOWNLINT_IMAGE  := davidanson/markdownlint-cli2:v0.25.0
 
 # Security scanners, pinned like the linters. TRIVY_CACHE keeps Trivy's
 # vulnerability database between runs; TRIVY_ARGS adds options such as
